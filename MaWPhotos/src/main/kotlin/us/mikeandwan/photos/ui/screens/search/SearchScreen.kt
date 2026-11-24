@@ -126,7 +126,9 @@ private fun Results(
             )
 
             val gridState = rememberMediaGridState(
-                gridItems = uiState.results.map { it.toMediaGridItem() },
+                // results come from any year, so each tile says which one as well as its name -
+                // the way the list does, and the way the feeds do for people and places
+                gridItems = uiState.results.map { it.toMediaGridItem(label = "${it.year} - ${it.name}") },
                 onSelectGridItem = { onNavigateToCategory(it.data) },
                 onToggleFavorite = { onToggleFavorite(it.data) },
             )
