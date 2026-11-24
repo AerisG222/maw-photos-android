@@ -9,10 +9,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarFilterMenu
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 data class SearchNavKey(
@@ -34,10 +34,7 @@ private fun SearchRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
-
-    LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Search)
-    }
+    val topBar = LocalEntryTopBar.current
 
     LaunchedEffect(initialSearchTerm) {
         if (!initialSearchTerm.isNullOrBlank()) {
@@ -54,8 +51,7 @@ private fun SearchRoute(
 
     // nothing to narrow until there is a search
     LaunchedEffect(barTerm, hasSearch, uiState.filters) {
-        appActions.updateTopBar(
-            NavigationArea.Search,
+        topBar.update(
             TopBarState(
                 showSearch = true,
                 initialSearchTerm = barTerm,

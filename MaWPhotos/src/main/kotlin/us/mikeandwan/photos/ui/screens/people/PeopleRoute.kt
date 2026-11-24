@@ -11,12 +11,12 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 import us.mikeandwan.photos.R
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.people.ClanDeleteDialog
 import us.mikeandwan.photos.ui.components.people.ClanNameDialog
 import us.mikeandwan.photos.ui.components.topbar.TopBarFilterMenu
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 object PeopleNavKey : NavKey
@@ -31,17 +31,11 @@ fun EntryProviderScope<NavKey>.people() {
 private fun PeopleRoute(vm: PeopleViewModel = hiltViewModel()) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
     val title = stringResource(id = R.string.people_title)
 
-    LaunchedEffect(title) {
-        appActions.setNavArea(NavigationArea.People)
-        // the grid is nobody in particular, so nothing in the rail's list is current
-        appActions.setActiveFeedSubject(null)
-    }
-
     LaunchedEffect(title, uiState.filters) {
-        appActions.updateTopBar(
-            NavigationArea.People,
+        topBar.update(
             TopBarState(
                 title = title,
                 // a person is not a photo or a video, so favorites is all there is to narrow by

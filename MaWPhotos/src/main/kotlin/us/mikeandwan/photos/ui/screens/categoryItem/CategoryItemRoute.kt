@@ -12,11 +12,11 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.domain.models.MediaFilters
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.loading.Loading
 import us.mikeandwan.photos.ui.components.mediapager.MediaPagerScreen
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 data class CategoryItemNavKey(
@@ -45,13 +45,10 @@ private fun CategoryItemRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
 
     DisposableEffect(Unit) {
         onDispose { vm.reset() }
-    }
-
-    LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Category)
     }
 
     LaunchedEffect(categoryId, mediaId) {
@@ -61,8 +58,7 @@ private fun CategoryItemRoute(
     LaunchedEffect(uiState.category, categoryId) {
         uiState.category?.let {
             if (it.id == categoryId) {
-                appActions.updateTopBar(
-                    NavigationArea.Category,
+                topBar.update(
                     TopBarState(
                         title = it.name,
                         tinyVerticalTitlePrefix = it.year.toString(),

@@ -25,7 +25,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -46,11 +45,8 @@ import us.mikeandwan.photos.domain.PeopleRepository
 import us.mikeandwan.photos.domain.PlaceRepository
 import us.mikeandwan.photos.domain.RandomMediaRepository
 import us.mikeandwan.photos.domain.SearchRepository
-import us.mikeandwan.photos.domain.models.MediaFeedSubject
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.domain.models.Person
 import us.mikeandwan.photos.domain.models.UserStatus
-import us.mikeandwan.photos.ui.components.topbar.TopBarState
 import us.mikeandwan.photos.ui.screens.upload.UploadNavKey
 import us.mikeandwan.photos.workers.UploadWorker
 
@@ -109,24 +105,6 @@ class MawPhotosAppViewModel
         // reached without the screen that lists them.
         val countries = placeRepository.countries
 
-        private val _activeYear = MutableStateFlow(-1)
-        val activeYear = _activeYear.asStateFlow()
-
-        // which person, clan or place the rail should mark as current, or null while the listing
-        // they are chosen from is what is on screen
-        private val _activeFeedSubject = MutableStateFlow<MediaFeedSubject?>(null)
-        val activeFeedSubject = _activeFeedSubject.asStateFlow()
-
-        private val _navArea = MutableStateFlow(NavigationArea.Category)
-        val navArea = _navArea.asStateFlow()
-
-        private val _topBarState = MutableStateFlow(TopBarState())
-        val topBarState = _topBarState.asStateFlow()
-
-        val enableDrawerGestures = topBarState
-            .map { it.show && it.showAppIcon }
-            .stateIn(viewModelScope, WhileSubscribed(5000), true)
-
         private val _navigationEvents = Channel<NavKey>(Channel.BUFFERED)
         val navigationEvents = _navigationEvents.receiveAsFlow()
 
@@ -138,36 +116,10 @@ class MawPhotosAppViewModel
 
         private var handleIntentJob: Job? = null
 
-        fun setNavArea(area: NavigationArea) {
-            _navArea.update { area }
-        }
-
         fun navigate(route: NavKey) {
             viewModelScope.launch {
                 _navigationEvents.send(route)
             }
-        }
-
-        fun updateTopBar(
-            navArea: NavigationArea,
-            nextState: TopBarState,
-        ) {
-            // added the navarea param so callers can identify where they are coming from.  in particular, this
-            // guards against cases where the nav area is changed but we get a late request to update the top nav.
-            // this easily happened when on a category and then go to perform an upload.  handling the intent for the
-            // send/upload results in the upload page firing first, but the category screen loads data late as it is
-            // the starting route and would often result in the year at the top of the upload page...
-            if (navArea == _navArea.value) {
-                _topBarState.update { nextState }
-            }
-        }
-
-        fun setActiveYear(year: Int) {
-            _activeYear.update { year }
-        }
-
-        fun setActiveFeedSubject(subject: MediaFeedSubject?) {
-            _activeFeedSubject.update { subject }
         }
 
         fun dismissReauthorizePrompt() {

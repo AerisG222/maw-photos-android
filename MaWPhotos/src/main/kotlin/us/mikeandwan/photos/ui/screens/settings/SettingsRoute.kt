@@ -13,9 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 import us.mikeandwan.photos.ui.shared.areNotificationsPermitted
 
 @Serializable
@@ -31,6 +31,7 @@ fun EntryProviderScope<NavKey>.settings() {
 private fun SettingsRoute(vm: SettingsViewModel = hiltViewModel()) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
     val context = LocalContext.current
     val permissionPostNotificationAllowed = context.areNotificationsPermitted()
 
@@ -44,9 +45,7 @@ private fun SettingsRoute(vm: SettingsViewModel = hiltViewModel()) {
         }
 
     LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Settings)
-        appActions.updateTopBar(
-            NavigationArea.Settings,
+        topBar.update(
             TopBarState(
                 showAppIcon = false,
                 title = "Settings",

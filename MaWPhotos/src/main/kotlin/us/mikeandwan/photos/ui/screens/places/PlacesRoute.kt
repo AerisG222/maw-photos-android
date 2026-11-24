@@ -12,9 +12,9 @@ import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import us.mikeandwan.photos.R
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 /**
  * One level of the place tree.
@@ -43,13 +43,8 @@ private fun PlacesRoute(
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val knownPlaces by vm.knownPlaces.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
     val rootTitle = stringResource(id = R.string.places_title)
-
-    LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Place)
-        // the tree itself is nowhere in particular, so nothing in the rail's list is current
-        appActions.setActiveFeedSubject(null)
-    }
 
     LaunchedEffect(placeId) {
         vm.setPlace(placeId)
@@ -58,8 +53,7 @@ private fun PlacesRoute(
     // named by where you are rather than by the area: the breadcrumb already says how you got
     // here, and the bar is the one place with room for the name of the level itself
     LaunchedEffect(uiState.place, rootTitle) {
-        appActions.updateTopBar(
-            NavigationArea.Place,
+        topBar.update(
             TopBarState(title = uiState.place?.name ?: rootTitle),
         )
     }

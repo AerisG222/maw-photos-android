@@ -9,9 +9,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 object LoginNavKey : NavKey
@@ -26,6 +26,7 @@ fun EntryProviderScope<NavKey>.login() {
 private fun LoginRoute(vm: LoginViewModel = hiltViewModel()) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
     val context = LocalContext.current
 
     LaunchedEffect(uiState.isAuthorized) {
@@ -35,9 +36,7 @@ private fun LoginRoute(vm: LoginViewModel = hiltViewModel()) {
     }
 
     LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Login)
-        appActions.updateTopBar(
-            NavigationArea.Login,
+        topBar.update(
             TopBarState(show = false),
         )
     }

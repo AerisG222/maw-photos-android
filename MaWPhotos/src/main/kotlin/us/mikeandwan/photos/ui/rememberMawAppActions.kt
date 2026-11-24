@@ -10,8 +10,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.domain.models.MediaFilters
-import us.mikeandwan.photos.domain.models.NavigationArea
-import us.mikeandwan.photos.ui.components.topbar.TopBarState
 import us.mikeandwan.photos.ui.navigation.NavigationState
 import us.mikeandwan.photos.ui.navigation.Navigator
 import us.mikeandwan.photos.ui.screens.about.AboutNavKey
@@ -53,17 +51,6 @@ private class MawAppActionsImpl(
     private val navigationState: NavigationState,
     private val coroutineScope: CoroutineScope,
 ) : MawAppActions {
-    override fun updateTopBar(
-        area: NavigationArea,
-        state: TopBarState,
-    ) = vm.updateTopBar(area, state)
-
-    override fun setNavArea(area: NavigationArea) = vm.setNavArea(area)
-
-    override fun setActiveYear(year: Int) = vm.setActiveYear(year)
-
-    override fun setActiveFeedSubject(subject: MediaFeedSubject?) = vm.setActiveFeedSubject(subject)
-
     override fun openDrawer() {
         coroutineScope.launch { drawerState.open() }
     }

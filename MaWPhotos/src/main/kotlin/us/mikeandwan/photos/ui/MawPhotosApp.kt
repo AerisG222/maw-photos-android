@@ -18,6 +18,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,11 +39,17 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import us.mikeandwan.photos.authorization.AuthStatus
 import us.mikeandwan.photos.authorization.ScopeAccess
+import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.domain.models.UserStatus
 import us.mikeandwan.photos.ui.components.authorization.ReauthorizeDialog
 import us.mikeandwan.photos.ui.components.navigation.NavigationRail
 import us.mikeandwan.photos.ui.components.topbar.TopBar
+import us.mikeandwan.photos.ui.navigation.EntryTopBars
+import us.mikeandwan.photos.ui.navigation.NavigationState
 import us.mikeandwan.photos.ui.navigation.Navigator
+import us.mikeandwan.photos.ui.navigation.activeYear
+import us.mikeandwan.photos.ui.navigation.feedSubject
+import us.mikeandwan.photos.ui.navigation.navigationArea
 import us.mikeandwan.photos.ui.navigation.rememberNavigationState
 import us.mikeandwan.photos.ui.navigation.toEntries
 import us.mikeandwan.photos.ui.screens.about.AboutNavKey
@@ -106,7 +113,16 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
     // only what the shell itself needs is read here.  the rail's lists and the top bar's state are
     // read by the composables that draw them, so a change to who is in the people list or what the
     // title says recomposes the rail or the bar rather than this whole function
-    val enableDrawerGestures by vm.enableDrawerGestures.collectAsStateWithLifecycle()
+    // the top bar each entry has asked for - the shell draws the current key's, see NavChrome
+    val topBars = remember { EntryTopBars() }
+
+    // derived rather than read whole, so the shell recomposes when this flips and not whenever the
+    // title does
+    val enableDrawerGestures by remember(topBars, navigationState) {
+        derivedStateOf {
+            topBars.stateFor(navigationState.currentKey).let { it.show && it.showAppIcon }
+        }
+    }
     val authStatus by vm.authenticationStatus.collectAsStateWithLifecycle()
     val userStatus by vm.userStatus.collectAsStateWithLifecycle()
     val showReauthorizePrompt by vm.showReauthorizePrompt.collectAsStateWithLifecycle()
@@ -183,7 +199,7 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
                     ModalDrawerSheet(
                         drawerContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     ) {
-                        AppNavigationRail(vm = vm, appActions = appActions)
+                        AppNavigationRail(vm = vm, appActions = appActions, navigationState = navigationState)
                     }
                 },
             ) {
@@ -209,7 +225,7 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
                             },
                         ),
                     topBar = {
-                        val topBarState by vm.topBarState.collectAsStateWithLifecycle()
+                        val topBarState = topBars.stateFor(navigationState.currentKey)
 
                         if (topBarState.show) {
                             TopBar(
@@ -236,7 +252,7 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
                         modifier = Modifier
                             .padding(innerPadding)
                             .fillMaxSize(),
-                        entries = navigationState.toEntries(entryProvider),
+                        entries = navigationState.toEntries(entryProvider, topBars),
                         onBack = { appActions.back() },
                     )
                 }
@@ -265,15 +281,26 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
 private fun AppNavigationRail(
     vm: MawPhotosAppViewModel,
     appActions: MawAppActions,
+    navigationState: NavigationState,
 ) {
     val years by vm.years.collectAsStateWithLifecycle(initialValue = emptyList())
     val recentSearchTerms by vm.recentSearchTerms.collectAsStateWithLifecycle()
-    val navArea by vm.navArea.collectAsStateWithLifecycle()
-    val activeYear by vm.activeYear.collectAsStateWithLifecycle()
     val clans by vm.clans.collectAsStateWithLifecycle()
     val people by vm.people.collectAsStateWithLifecycle()
     val countries by vm.countries.collectAsStateWithLifecycle()
-    val activeFeedSubject by vm.activeFeedSubject.collectAsStateWithLifecycle()
+
+    // what to light up comes from the back stack - see NavChrome
+    val navArea by remember(navigationState) {
+        derivedStateOf { navigationState.currentKey?.navigationArea() ?: NavigationArea.Category }
+    }
+    val activeFeedSubject by remember(navigationState) {
+        derivedStateOf { navigationState.currentKey?.feedSubject() }
+    }
+    val markedYear by remember(navigationState) {
+        derivedStateOf {
+            activeYear(navigationState.backStacks[navigationState.startRoute].orEmpty(), years)
+        }
+    }
     val faceRecognitionAccess by vm.faceRecognitionAccess.collectAsStateWithLifecycle()
 
     NavigationRail(
@@ -283,7 +310,7 @@ private fun AppNavigationRail(
         // scope check that has not answered yet cannot blink the entry away.
         showPeople = faceRecognitionAccess != ScopeAccess.Denied,
         years = years,
-        activeYear = activeYear,
+        activeYear = markedYear,
         clans = clans,
         people = people,
         countries = countries,

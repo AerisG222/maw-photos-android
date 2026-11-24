@@ -5,26 +5,10 @@ import androidx.navigation3.runtime.NavKey
 import kotlin.uuid.Uuid
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.domain.models.MediaFilters
-import us.mikeandwan.photos.domain.models.NavigationArea
-import us.mikeandwan.photos.ui.components.topbar.TopBarState
 
 interface MawAppActions {
-    // UI State
-    fun updateTopBar(
-        area: NavigationArea,
-        state: TopBarState,
-    )
-
-    fun setNavArea(area: NavigationArea)
-
-    fun setActiveYear(year: Int)
-
-    /**
-     * Marks which person, clan or place the rail is currently showing, or null while the listing
-     * they are chosen from is what is on screen.
-     */
-    fun setActiveFeedSubject(subject: MediaFeedSubject?)
-
+    // what the rail and the top bar show is not set from here: the rail reads it from the back stack,
+    // and an entry asks for its top bar through LocalEntryTopBar - see NavChrome
     fun openDrawer()
 
     fun closeDrawer()

@@ -8,9 +8,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
-import us.mikeandwan.photos.domain.models.NavigationArea
-import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 object UploadNavKey : NavKey
@@ -24,12 +23,10 @@ fun EntryProviderScope<NavKey>.upload() {
 @Composable
 private fun UploadRoute(vm: UploadViewModel = hiltViewModel()) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
-    val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
 
     LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Upload)
-        appActions.updateTopBar(
-            NavigationArea.Upload,
+        topBar.update(
             TopBarState(
                 showAppIcon = false,
                 title = "Upload Queue",

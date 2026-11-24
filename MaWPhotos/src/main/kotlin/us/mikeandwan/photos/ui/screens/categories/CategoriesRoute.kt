@@ -8,10 +8,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarFilterMenu
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 data class CategoriesNavKey(
@@ -33,10 +33,7 @@ private fun CategoriesRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
-
-    LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Category)
-    }
+    val topBar = LocalEntryTopBar.current
 
     LaunchedEffect(initialYear) {
         vm.setYear(initialYear)
@@ -50,9 +47,7 @@ private fun CategoriesRoute(
 
     LaunchedEffect(uiState.year, uiState.filters) {
         uiState.year?.let {
-            appActions.setActiveYear(it)
-            appActions.updateTopBar(
-                NavigationArea.Category,
+            topBar.update(
                 TopBarState(
                     title = it.toString(),
                     filterMenu = TopBarFilterMenu(uiState.filters, vm::setFilters),

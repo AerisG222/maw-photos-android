@@ -81,7 +81,10 @@ class NavigationState(
  * Convert NavigationState into NavEntries.
  */
 @Composable
-fun NavigationState.toEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): SnapshotStateList<NavEntry<NavKey>> {
+fun NavigationState.toEntries(
+    entryProvider: (NavKey) -> NavEntry<NavKey>,
+    topBars: EntryTopBars,
+): SnapshotStateList<NavEntry<NavKey>> {
     // Every stack is decorated, not just the ones on screen.  That is what lets an area the user
     // has navigated away from keep what it had: its entries stay listed by its own
     // rememberDecoratedNavEntries, so leaving composition is not mistaken for being popped, and
@@ -105,7 +108,7 @@ fun NavigationState.toEntries(entryProvider: (NavKey) -> NavEntry<NavKey>): Snap
                     val entry = entryProvider(navKey)
 
                     NavEntry(navEntry = entry) {
-                        ProvideCurrentEntryAppActions(navKey, this@toEntries) {
+                        ProvideEntryTopBar(navKey, topBars) {
                             entry.Content()
                         }
                     }

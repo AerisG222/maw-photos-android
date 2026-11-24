@@ -14,6 +14,7 @@ import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.mediapager.MediaPagerScreen
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 data class PersonMediaItemNavKey(
@@ -64,17 +65,10 @@ private fun MediaFeedItemRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
 
     DisposableEffect(Unit) {
         onDispose { vm.reset() }
-    }
-
-    LaunchedEffect(subject) {
-        appActions.setNavArea(subject.navigationArea)
-    }
-
-    LaunchedEffect(subject) {
-        appActions.setActiveFeedSubject(subject)
     }
 
     LaunchedEffect(subject, mediaId) {
@@ -85,8 +79,7 @@ private fun MediaFeedItemRoute(
     // is the same thing the random feed does, and for the same reason
     LaunchedEffect(uiState.category, subject) {
         uiState.category?.let {
-            appActions.updateTopBar(
-                subject.navigationArea,
+            topBar.update(
                 TopBarState(
                     title = it.name,
                     tinyVerticalTitlePrefix = it.year.toString(),

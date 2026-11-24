@@ -11,11 +11,11 @@ import androidx.navigation3.runtime.NavKey
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.mediapager.MediaPagerScreen
 import us.mikeandwan.photos.ui.components.mediapager.OverlayYearName
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 data class RandomItemNavKey(
@@ -37,6 +37,7 @@ private fun RandomItemRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
+    val topBar = LocalEntryTopBar.current
 
     DisposableEffect(Unit) {
         onDispose { vm.reset() }
@@ -47,9 +48,7 @@ private fun RandomItemRoute(
     }
 
     LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Random)
-        appActions.updateTopBar(
-            NavigationArea.Random,
+        topBar.update(
             TopBarState(title = "Random"),
         )
     }

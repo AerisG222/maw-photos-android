@@ -13,6 +13,7 @@ import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarFilterMenu
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 /*
    What one person appears in, what anyone in a clan appears in, and what was taken at one place -
@@ -59,25 +60,14 @@ private fun MediaFeedRoute(
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val knownPlaces by vm.knownPlaces.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
-
-    // the area the feed was opened from stays lit in the rail while inside it - a person, a clan or
-    // a place is a way into the same library rather than a separate area of the app
-    LaunchedEffect(subject) {
-        appActions.setNavArea(subject.navigationArea)
-    }
-
-    // lights up this subject in the rail, where the rest of its kind are listed to switch to
-    LaunchedEffect(subject) {
-        appActions.setActiveFeedSubject(subject)
-    }
+    val topBar = LocalEntryTopBar.current
 
     LaunchedEffect(subject) {
         vm.initState(subject)
     }
 
     LaunchedEffect(uiState.title, subject, uiState.filters) {
-        appActions.updateTopBar(
-            subject.navigationArea,
+        topBar.update(
             TopBarState(
                 title = uiState.title,
                 filterMenu = TopBarFilterMenu(uiState.filters, vm::setFilters),

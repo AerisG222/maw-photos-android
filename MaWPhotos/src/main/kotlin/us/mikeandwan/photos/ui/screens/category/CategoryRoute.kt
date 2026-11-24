@@ -9,10 +9,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import kotlin.uuid.Uuid
 import kotlinx.serialization.Serializable
-import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
 import us.mikeandwan.photos.ui.components.topbar.TopBarFilterMenu
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
+import us.mikeandwan.photos.ui.navigation.LocalEntryTopBar
 
 @Serializable
 data class CategoryNavKey(
@@ -34,10 +34,7 @@ private fun CategoryRoute(
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
-
-    LaunchedEffect(Unit) {
-        appActions.setNavArea(NavigationArea.Category)
-    }
+    val topBar = LocalEntryTopBar.current
 
     LaunchedEffect(categoryId) {
         vm.initState(categoryId)
@@ -45,8 +42,7 @@ private fun CategoryRoute(
 
     LaunchedEffect(uiState.isLoading) {
         if (uiState.isLoading) {
-            appActions.updateTopBar(
-                NavigationArea.Category,
+            topBar.update(
                 TopBarState(title = "Loading..."),
             )
         }
@@ -54,8 +50,7 @@ private fun CategoryRoute(
 
     LaunchedEffect(uiState.category, uiState.filters) {
         uiState.category?.let {
-            appActions.updateTopBar(
-                NavigationArea.Category,
+            topBar.update(
                 TopBarState(
                     tinyVerticalTitlePrefix = it.year.toString(),
                     title = it.name,
