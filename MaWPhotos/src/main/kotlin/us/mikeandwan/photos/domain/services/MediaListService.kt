@@ -1,6 +1,7 @@
 package us.mikeandwan.photos.domain.services
 
 import com.hoc081098.flowext.combine
+import dagger.hilt.android.ViewModelLifecycle
 import dagger.hilt.android.scopes.ViewModelScoped
 import java.io.File
 import javax.inject.Inject
@@ -172,6 +173,7 @@ class MediaListService
         private val mediaPreferenceRepository: MediaPreferenceRepository,
         private val errorRepository: ErrorRepository,
         authService: AuthService,
+        viewModelLifecycle: ViewModelLifecycle,
     ) {
         companion object {
             private const val ERR_MSG_SHARE = "Unable to share this photo at this time.  Please try again later."
@@ -199,6 +201,18 @@ class MediaListService
         private var isLoadingMore: StateFlow<Boolean> = MutableStateFlow(false)
         private val activeId = MutableStateFlow(Uuid.NIL)
         private val slideshowJob = PeriodicJob { moveNext() }
+
+        init {
+            // this is scoped to the view model it was made for, so it stops when that does: the
+            // flows it collects - the feed, the preferences, the granted scopes - all outlive any
+            // one screen, and would otherwise hold this and its state for the rest of the session,
+            // once per pager ever opened.  a configuration change keeps the view model, and so this.
+            viewModelLifecycle.addOnClearedListener {
+                slideshowJob.cancel()
+                scope.cancel()
+            }
+        }
+
         private val isZoomed = MutableStateFlow(false)
 
         // whether the slideshow was running when something paused it.  both the detail sheet and
@@ -325,18 +339,6 @@ class MediaListService
             resumeSlideshowWhenUnpaused.update { false }
             mediaFaceService.clear()
             mediaPlaceService.clear()
-        }
-
-        /**
-         * Releases everything this holds, for a view model that is going away.
-         *
-         * The scope below is this object's own, and the flows it collects - the feed, the
-         * preferences, the granted scopes - all outlive any one screen.  They would hold this and
-         * its state alive for the rest of the session otherwise, once per pager ever opened.
-         */
-        fun close() {
-            slideshowJob.cancel()
-            scope.cancel()
         }
 
         private fun setActiveId(id: Uuid) {

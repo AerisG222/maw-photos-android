@@ -1,6 +1,8 @@
 package us.mikeandwan.photos.domain.services
 
 import android.webkit.MimeTypeMap
+import dagger.hilt.android.ViewModelLifecycle
+import dagger.hilt.android.lifecycle.RetainedLifecycle
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -75,6 +77,7 @@ class MediaListServiceTest {
     private lateinit var errorRepository: ErrorRepository
     private lateinit var authService: AuthService
     private lateinit var service: MediaListService
+    private val viewModelLifecycle = FakeViewModelLifecycle()
 
     @Before
     fun setUp() {
@@ -127,6 +130,7 @@ class MediaListServiceTest {
             mediaPreferenceRepository,
             errorRepository,
             authService,
+            viewModelLifecycle,
         )
     }
 
@@ -709,7 +713,7 @@ class MediaListServiceTest {
     // the flows it collects outlive any one screen, so without this the service - and its state -
     // is held for the rest of the session, once per pager ever opened
     @Test
-    fun `close stops the service following the feed`() = runTest {
+    fun `clearing the view model stops the service following the feed`() = runTest {
         // Arrange
         val mediaList = listOf(
             Media(id = Uuid.random(), categoryId = Uuid.random(), type = MediaType.Photo, isFavorite = false),
@@ -720,7 +724,7 @@ class MediaListServiceTest {
         assertEquals(mediaList, service.state.value.media)
 
         // Act
-        service.close()
+        viewModelLifecycle.clear()
         source.value = emptyList()
 
         // Assert - no longer listening
@@ -751,8 +755,26 @@ class MediaListServiceTest {
     fun tearDown() {
         // the service runs on a scope of its own, and its slideshow on another - left open, a tick
         // from one test lands on whichever test is running by then, or on the gap between two
-        service.close()
+        viewModelLifecycle.clear()
         Dispatchers.resetMain()
         unmockkAll()
+    }
+}
+
+/** Stands in for the lifecycle Hilt hands a view model scoped object, cleared when the test says. */
+private class FakeViewModelLifecycle : ViewModelLifecycle {
+    private val listeners = mutableListOf<RetainedLifecycle.OnClearedListener>()
+
+    override fun addOnClearedListener(listener: RetainedLifecycle.OnClearedListener) {
+        listeners += listener
+    }
+
+    override fun removeOnClearedListener(listener: RetainedLifecycle.OnClearedListener) {
+        listeners -= listener
+    }
+
+    fun clear() {
+        listeners.toList().forEach { it.onCleared() }
+        listeners.clear()
     }
 }

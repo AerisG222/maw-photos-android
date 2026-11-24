@@ -79,11 +79,7 @@ class MediaFeedItemViewModel
             mediaListService.onAction(MediaListAction.SetActiveId(mediaId))
         }
 
-        // the service keeps its own scope over flows that outlive this screen - the feed, the
-        // preferences, the granted scopes - so it has to be told when this view model is done with
-        // it, or it stays subscribed for the rest of the session
         override fun onCleared() {
-            mediaListService.close()
             feed?.let { mediaFeedRepository.release(it.subject) }
         }
 
