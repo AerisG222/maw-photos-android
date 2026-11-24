@@ -56,6 +56,13 @@ fun MediaPager(
 ) {
     val currentOnZoomChanged by rememberUpdatedState(onZoomChanged)
 
+    // read through these rather than the parameters by the settled page collector below, which is
+    // launched once and would otherwise keep the list it started with.  a paged feed grows as it is
+    // swiped through, so against that first list every page past the first load fails the bounds
+    // check and the active item silently stops following the pager.
+    val currentMedia by rememberUpdatedState(media)
+    val currentSetActiveId by rememberUpdatedState(setActiveId)
+
     val pagerState = rememberPagerState(
         pageCount = { media.size },
         initialPage = media.indexOfFirst { it.id == activeId },
@@ -66,9 +73,7 @@ fun MediaPager(
     // setActiveId mid-animation and restart LaunchedEffect(activeId), creating a feedback loop.
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
-            if (page >= 0 && page < media.size) {
-                setActiveId(media[page].id)
-            }
+            currentMedia.getOrNull(page)?.let { currentSetActiveId(it.id) }
         }
     }
 
