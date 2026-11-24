@@ -34,14 +34,16 @@ data class TopBarFilterMenu(
     val showMediaType: Boolean = true,
 )
 
+// read-only, so the only way to change what the bar shows is to hand over a new state - a property
+// changed in place would neither reach the state flow holding it nor be seen by compose
 data class TopBarState(
-    var show: Boolean = true,
-    var showAppIcon: Boolean = true,
-    var title: String = "",
-    var initialSearchTerm: String = "",
-    var showSearch: Boolean = false,
-    var tinyVerticalTitlePrefix: String = "",
-    var filterMenu: TopBarFilterMenu? = null,
+    val show: Boolean = true,
+    val showAppIcon: Boolean = true,
+    val title: String = "",
+    val initialSearchTerm: String = "",
+    val showSearch: Boolean = false,
+    val tinyVerticalTitlePrefix: String = "",
+    val filterMenu: TopBarFilterMenu? = null,
 )
 
 // Stable selector for UI automation (baseline profile generation). The description below sits on

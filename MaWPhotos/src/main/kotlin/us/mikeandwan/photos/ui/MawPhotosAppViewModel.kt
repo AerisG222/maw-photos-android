@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.material3.DrawerValue
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -128,9 +127,6 @@ class MawPhotosAppViewModel
             .map { it.show && it.showAppIcon }
             .stateIn(viewModelScope, WhileSubscribed(5000), true)
 
-        private val _drawerState = MutableStateFlow(DrawerValue.Closed)
-        val drawerState = _drawerState.asStateFlow()
-
         private val _navigationEvents = Channel<NavKey>(Channel.BUFFERED)
         val navigationEvents = _navigationEvents.receiveAsFlow()
 
@@ -144,14 +140,6 @@ class MawPhotosAppViewModel
 
         fun setNavArea(area: NavigationArea) {
             _navArea.update { area }
-        }
-
-        fun openDrawer() {
-            _drawerState.update { DrawerValue.Open }
-        }
-
-        fun closeDrawer() {
-            _drawerState.update { DrawerValue.Closed }
         }
 
         fun navigate(route: NavKey) {
@@ -210,7 +198,6 @@ class MawPhotosAppViewModel
 
         fun clearRandomPhotos() {
             randomMediaRepository.clear()
-            closeDrawer()
         }
 
         private var lastHandledIntent: Intent? = null

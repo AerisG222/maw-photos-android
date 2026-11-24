@@ -36,7 +36,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
-import kotlinx.coroutines.launch
 import us.mikeandwan.photos.authorization.AuthStatus
 import us.mikeandwan.photos.authorization.ScopeAccess
 import us.mikeandwan.photos.domain.models.UserStatus
@@ -136,19 +135,8 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
     }
 
     LaunchedEffect(Unit) {
-        launch {
-            vm.drawerState.collect {
-                when (it) {
-                    DrawerValue.Closed -> appActions.closeDrawer()
-                    DrawerValue.Open -> appActions.openDrawer()
-                }
-            }
-        }
-
-        launch {
-            vm.navigationEvents.collect { route ->
-                appActions.navigate(route)
-            }
+        vm.navigationEvents.collect { route ->
+            appActions.navigate(route)
         }
     }
 
@@ -301,7 +289,11 @@ private fun AppNavigationRail(
         countries = countries,
         activeFeedSubject = activeFeedSubject,
         recentSearchTerms = recentSearchTerms,
-        clearRandomPhotos = vm::clearRandomPhotos,
+        // the drawer is the UI's to close - the view model has no business holding its state
+        clearRandomPhotos = {
+            vm.clearRandomPhotos()
+            appActions.closeDrawer()
+        },
         clearSearchHistory = vm::clearSearchHistory,
         navigateToCategories = { appActions.navigateToCategories(null) },
         navigateToCategoriesByYear = { appActions.navigateToCategories(it) },
