@@ -22,12 +22,6 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import us.mikeandwan.photos.BuildConfig
 import us.mikeandwan.photos.Constants
-import us.mikeandwan.photos.api.CategoryApiClient
-import us.mikeandwan.photos.api.ConfigApiClient
-import us.mikeandwan.photos.api.FaceApiClient
-import us.mikeandwan.photos.api.MediaApiClient
-import us.mikeandwan.photos.api.PlaceApiClient
-import us.mikeandwan.photos.api.UploadApiClient
 import us.mikeandwan.photos.authorization.AuthInterceptor
 import us.mikeandwan.photos.authorization.TokenAuthenticator
 
@@ -103,28 +97,4 @@ object NetworkModule {
                     .maxSizePercent(0.02)
                     .build()
             }.build()
-
-    @Provides
-    @Singleton
-    fun provideCategoryApiClient(retrofit: Retrofit): CategoryApiClient = CategoryApiClient(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideConfigApiClient(retrofit: Retrofit): ConfigApiClient = ConfigApiClient(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideFaceApiClient(retrofit: Retrofit): FaceApiClient = FaceApiClient(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideMediaApiClient(retrofit: Retrofit): MediaApiClient = MediaApiClient(retrofit)
-
-    @Provides
-    @Singleton
-    fun providePlaceApiClient(retrofit: Retrofit): PlaceApiClient = PlaceApiClient(retrofit)
-
-    @Provides
-    @Singleton
-    fun provideUploadApiClient(retrofit: Retrofit): UploadApiClient = UploadApiClient(retrofit)
 }

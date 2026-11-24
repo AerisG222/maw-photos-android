@@ -2,10 +2,12 @@ package us.mikeandwan.photos.api
 
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Singleton
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import retrofit2.Retrofit
 
+@Singleton
 class UploadApiClient
     @Inject
     constructor(

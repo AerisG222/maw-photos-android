@@ -1,10 +1,12 @@
 package us.mikeandwan.photos.api
 
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonElement
 import retrofit2.Retrofit
 
+@Singleton
 class MediaApiClient
     @Inject
     constructor(

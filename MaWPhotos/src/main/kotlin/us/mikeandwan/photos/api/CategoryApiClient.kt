@@ -1,10 +1,12 @@
 package us.mikeandwan.photos.api
 
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import retrofit2.Retrofit
 
+@Singleton
 class CategoryApiClient
     @Inject
     constructor(
