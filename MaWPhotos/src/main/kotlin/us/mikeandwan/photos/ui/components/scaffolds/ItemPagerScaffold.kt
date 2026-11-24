@@ -13,6 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+/** How tall the button bar along the bottom is, for content that has to sit clear of it. */
+val ItemPagerBottomBarHeight = 48.dp
+
 @Composable
 fun ItemPagerScaffold(
     modifier: Modifier = Modifier,
@@ -42,7 +45,7 @@ fun ItemPagerScaffold(
         Row(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .height(48.dp)
+                .height(ItemPagerBottomBarHeight)
                 .fillMaxWidth()
                 .background(color = bgColor),
         ) {
