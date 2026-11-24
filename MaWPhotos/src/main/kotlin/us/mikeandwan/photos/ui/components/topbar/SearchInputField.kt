@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarDefaults.inputFieldColors
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
@@ -20,17 +19,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 
 // copied and modified from SearchBarDefaults.InputField
 // the main focus of this hack is to tweak the input size
-// also removed some things i wasn't using
-@ExperimentalMaterial3Api
+// also removed some things i wasn't using - including the search bar state, since this field is
+// typed into where it sits rather than expanding into a search view
 @Composable
 fun SearchInputField(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    state: TextFieldState,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -40,13 +37,13 @@ fun SearchInputField(
     colors: TextFieldColors = inputFieldColors(),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val lineLimits = TextFieldLineLimits.SingleLine
 
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = state,
         modifier = modifier,
         enabled = enabled,
-        singleLine = true,
+        lineLimits = lineLimits,
         textStyle = LocalTextStyle.current.merge(
             TextStyle(
                 fontSize = MaterialTheme.typography.titleMedium.fontSize,
@@ -55,30 +52,26 @@ fun SearchInputField(
         ),
         cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
-        decorationBox =
-            @Composable { innerTextField ->
-                TextFieldDefaults.DecorationBox(
-                    value = query,
-                    innerTextField = innerTextField,
-                    enabled = enabled,
-                    singleLine = true,
-                    visualTransformation = VisualTransformation.None,
-                    placeholder = placeholder,
-                    leadingIcon =
-                        leadingIcon?.let { leading ->
-                            { Box(Modifier.offset(x = 4.dp)) { leading() } }
-                        },
-                    trailingIcon =
-                        trailingIcon?.let { trailing ->
-                            { Box(Modifier.offset(x = (-4).dp)) { trailing() } }
-                        },
-                    shape = SearchBarDefaults.inputFieldShape,
-                    colors = colors,
-                    contentPadding = PaddingValues(16.dp, 2.dp),
-                    interactionSource = interactionSource,
-                    container = {},
-                )
-            },
+        onKeyboardAction = { onSearch(state.text.toString()) },
+        interactionSource = interactionSource,
+        decorator = TextFieldDefaults.decorator(
+            state = state,
+            enabled = enabled,
+            lineLimits = lineLimits,
+            outputTransformation = null,
+            interactionSource = interactionSource,
+            placeholder = placeholder,
+            leadingIcon =
+                leadingIcon?.let { leading ->
+                    { Box(Modifier.offset(x = 4.dp)) { leading() } }
+                },
+            trailingIcon =
+                trailingIcon?.let { trailing ->
+                    { Box(Modifier.offset(x = (-4).dp)) { trailing() } }
+                },
+            colors = colors,
+            contentPadding = PaddingValues(16.dp, 2.dp),
+            container = {},
+        ),
     )
 }

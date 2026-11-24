@@ -2,7 +2,8 @@ package us.mikeandwan.photos.ui.components.mediapager
 
 import androidx.annotation.OptIn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +44,7 @@ fun MediaPagerScreen(
     topLeftContent: @Composable () -> Unit = {},
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val rotationState = rememberRotation(uiState.activeId)
 
     val exifState = rememberExifState(
