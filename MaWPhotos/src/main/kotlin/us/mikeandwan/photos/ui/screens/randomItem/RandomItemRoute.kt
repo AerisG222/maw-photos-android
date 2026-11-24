@@ -13,6 +13,8 @@ import kotlinx.serialization.Serializable
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.ui.LocalMawAppActions
+import us.mikeandwan.photos.ui.components.mediapager.MediaPagerScreen
+import us.mikeandwan.photos.ui.components.mediapager.OverlayYearName
 import us.mikeandwan.photos.ui.components.topbar.TopBarState
 
 @Serializable
@@ -52,24 +54,20 @@ private fun RandomItemRoute(
         )
     }
 
-    RandomItemScreen(
+    MediaPagerScreen(
         uiState = uiState,
         videoPlayerDataSourceFactory = vm.videoPlayerDataSourceFactory,
-        onNavigateToYear = { appActions.navigateToCategories(it) },
-        onNavigateToCategory = { appActions.navigateToCategory(it.id) },
-        onSetActiveId = { vm.setActiveId(it) },
-        onToggleSlideshow = { vm.toggleSlideshow() },
-        onZoomChanged = { vm.setIsZoomed(it) },
-        onToggleFavorite = { vm.toggleFavorite() },
-        onToggleFaceHighlights = { vm.toggleFaceHighlights() },
-        onToggleDetails = { vm.toggleShowDetails() },
-        onFetchExif = { vm.fetchExif() },
-        onFetchComments = { vm.fetchCommentDetails() },
-        onAddComment = { vm.addComment(it) },
-        onFetchFaces = { vm.fetchFaces() },
-        onFetchPlaces = { vm.fetchPlaces() },
+        actions = vm,
         onSelectPerson = { appActions.navigateToMediaFeed(MediaFeedSubject.Person(it)) },
         onSelectPlace = { appActions.navigateToPlace(it) },
-        onSaveMediaToShare = { url, onComplete -> vm.saveFileToShare(url, onComplete) },
+        topLeftContent = {
+            uiState.category?.let {
+                OverlayYearName(
+                    category = it,
+                    onClickYear = { year -> appActions.navigateToCategories(year) },
+                    onClickCategory = { category -> appActions.navigateToCategory(category.id) },
+                )
+            }
+        },
     )
 }
