@@ -525,6 +525,37 @@ class MediaFeedViewModelTest {
     }
 
     @Test
+    fun `category tiles are labelled the way the labels ask, and relabelled when they change`() = runTest {
+        val preference = MutableStateFlow(PeoplePreference())
+        every { peoplePreferenceRepository.getPeoplePreference() } returns preference
+        coEvery { api.getPersonMedia(personId, 0, false, null) } returns
+            ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
+        coEvery { api.getPersonCategories(personId, 0, false) } returns
+            ApiResult.Success(categoryPage(count = 2, hasMore = false, nextOffset = 2))
+
+        val vm = viewModel()
+
+        vm.initState(subject)
+        vm.setShowCategories(true)
+        advanceUntilIdle()
+
+        assertEquals(
+            listOf("2024 - Category 0", "2024 - Category 1"),
+            vm.uiState.value.categoryGridItems.map { it.label },
+        )
+
+        preference.value = PeoplePreference(showCategoryYear = false)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Category 0", "Category 1"), vm.uiState.value.categoryGridItems.map { it.label })
+
+        preference.value = PeoplePreference(showCategoryYear = false, showCategoryTitle = false)
+        advanceUntilIdle()
+
+        assertEquals(listOf(null, null), vm.uiState.value.categoryGridItems.map { it.label })
+    }
+
+    @Test
     fun `a place's category labels are saved against the places area instead`() = runTest {
         coEvery { placeApi.getPlaceMedia(placeId, 0, false, null) } returns
             ApiResult.Success(page(count = 2, hasMore = false, nextOffset = 2))

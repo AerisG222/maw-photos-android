@@ -40,7 +40,6 @@ import us.mikeandwan.photos.ui.components.mediagrid.rememberMediaGridState
 import us.mikeandwan.photos.ui.components.paging.LoadMoreFailed
 import us.mikeandwan.photos.ui.components.paging.LoadMoreWhenNearEnd
 import us.mikeandwan.photos.ui.components.places.PlaceChain
-import us.mikeandwan.photos.ui.shared.toMediaGridItem
 
 @Composable
 fun MediaFeedScreen(
@@ -180,9 +179,7 @@ private fun CategoryListing(
             )
 
             val categoryGridState = rememberMediaGridState(
-                gridItems = uiState.categories.map {
-                    it.toMediaGridItem(label = it.gridLabel(uiState.categoryLabels))
-                },
+                gridItems = uiState.categoryGridItems,
                 onSelectGridItem = { onCategoryClicked(it.data) },
                 onToggleFavorite = { onToggleFavorite(it.data) },
             )
@@ -213,18 +210,6 @@ private fun CategoryListing(
         }
     }
 }
-
-/**
- * What a category tile says it is, or null when the toggles have turned both halves off.
- *
- * The year leads, the way it reads on a folder: "2024 - A Long Weekend Away".
- */
-private fun Category.gridLabel(labels: CategoryLabels): String? =
-    listOfNotNull(
-        year.takeIf { labels.showYear }?.toString(),
-        name.takeIf { labels.showTitle },
-    ).joinToString(" - ")
-        .ifEmpty { null }
 
 @Composable
 private fun Skeleton(uiState: MediaFeedUiState) {

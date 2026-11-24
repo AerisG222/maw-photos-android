@@ -36,6 +36,18 @@ fun Media.getMediaUrl(): String {
     return ""
 }
 
+// the still a video page shows until it is the one being looked at - at the pager's own scales, so
+// it is not the cropped grid teaser stretched to the screen, and that teaser only if nothing else is
+fun Media.getVideoPosterUrl(): String {
+    for (scale in preferredMediaScales) {
+        this.files.find { it.scale.code == scale && it.type == MediaFileType.VideoPoster }?.let {
+            return it.path
+        }
+    }
+
+    return this.findTeaserImage(largerSize = true).path
+}
+
 fun Category.toMediaGridItem(
     // what the tile says it is, when the screen listing it asks for anything.  built by the caller
     // rather than here: only the feeds offer the choice, and everywhere else a category is listed

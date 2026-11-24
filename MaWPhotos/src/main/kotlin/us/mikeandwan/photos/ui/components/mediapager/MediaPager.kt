@@ -193,6 +193,7 @@ fun MediaPager(
                 VideoPlayer(
                     activeMedia,
                     videoPlayerDataSourceFactory,
+                    isActive = activeMedia.id == activeId,
                     Modifier
                         .fillMaxSize()
                         .then(swipeAnimation),

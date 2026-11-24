@@ -60,6 +60,9 @@ data class MediaFeedUiState(
     // whether the categories the subject turns up in are being listed rather than the media itself
     val showCategories: Boolean = false,
     val categories: List<Category> = emptyList(),
+    // the same categories as tiles, labelled the way the toggles ask.  built here rather than by the
+    // screen so a recomposition does not rebuild every tile and its label.
+    val categoryGridItems: List<MediaGridItem<Category>> = emptyList(),
     // the categories are drawn the way the rest of the app draws categories, so whoever prefers a
     // list of them to a wall of teasers gets one here too
     val categoryPreference: CategoryPreference = CategoryPreference(),
@@ -82,10 +85,19 @@ private data class SubjectHeading(
     val placeChain: List<PlaceAncestor> = emptyList(),
 )
 
+// the categories, how their tiles are labelled, and the tiles themselves - travelling together so the
+// tiles are only rebuilt when one of the first two changes, not whenever paging or loading does
+private data class CategoryItems(
+    val categories: List<Category> = emptyList(),
+    val labels: CategoryLabels = CategoryLabels(),
+    val gridItems: List<MediaGridItem<Category>> = emptyList(),
+)
+
 // the parts of the categories listing, folded together so the state above can be built in one
 // combine rather than two
 private data class CategoryListing(
     val categories: List<Category> = emptyList(),
+    val gridItems: List<MediaGridItem<Category>> = emptyList(),
     val hasMore: Boolean = false,
     val preference: CategoryPreference = CategoryPreference(),
     val labels: CategoryLabels = CategoryLabels(),
@@ -195,21 +207,35 @@ class MediaFeedViewModel
         }
 
         init {
+            val categoryItems = combine(
+                fromFeed { it.categories },
+                categoryLabels,
+            ) { categories, labels ->
+                CategoryItems(
+                    categories = categories,
+                    labels = labels,
+                    gridItems = categories.map { it.toMediaGridItem(label = it.gridLabel(labels)) },
+                )
+            }
+
             // kotlinx's combine here - flowext's overloads start at six flows
             val categoryListing = combine(
-                fromFeed { it.categories },
+                categoryItems,
                 fromFeed { it.hasMoreCategories },
                 categoryPreferenceRepository.getCategoryPreference(),
-                categoryLabels,
                 fromFeed { it.categoriesLoadFailed },
-            ) { categories, hasMore, preference, labels, loadFailed ->
-                CategoryListing(categories, hasMore, preference, labels, loadFailed)
+            ) { items, hasMore, preference, loadFailed ->
+                CategoryListing(items.categories, items.gridItems, hasMore, preference, items.labels, loadFailed)
             }
+
+            // mapped on their own rather than inside the combine below, which runs again for every
+            // loading flag and preference that changes - rebuilding every tile each time
+            val mediaGridItems = fromFeed { it.media }.map { media -> media.map { it.toMediaGridItem() } }
 
             // flowext's combine rather than the one in kotlinx: the typed overloads there stop at
             // five flows, and this state has more parts than that
             uiState = combine(
-                fromFeed { it.media },
+                mediaGridItems,
                 fromFeed { it.hasMore },
                 fromFeed { it.filter },
                 mediaFeedRepository.showCategories,
@@ -217,22 +243,23 @@ class MediaFeedViewModel
                 subjectHeading,
                 _isLoading,
                 fromFeed { it.mediaLoadFailed },
-            ) { media, hasMore, filter, showCategories, categoryListing, heading, isLoading, mediaLoadFailed ->
+            ) { gridItems, hasMore, filter, showCategories, categoryListing, heading, isLoading, mediaLoadFailed ->
                 // whichever listing is on screen is the one the loading, empty and paging flags
                 // are about
                 val isListingEmpty = when {
                     showCategories -> categoryListing.categories.isEmpty()
-                    else -> media.isEmpty()
+                    else -> gridItems.isEmpty()
                 }
 
                 MediaFeedUiState(
                     title = heading.title,
                     placeChain = heading.placeChain,
-                    gridItems = media.map { it.toMediaGridItem() },
+                    gridItems = gridItems,
                     filters = filter.mediaFilters,
                     isShuffled = filter.seed != null,
                     showCategories = showCategories,
                     categories = categoryListing.categories,
+                    categoryGridItems = categoryListing.gridItems,
                     categoryPreference = categoryListing.preference,
                     categoryLabels = categoryListing.labels,
                     hasMore = if (showCategories) categoryListing.hasMore else hasMore,
@@ -447,3 +474,15 @@ class MediaFeedViewModel
             }
         }
     }
+
+/**
+ * What a category tile says it is, or null when the toggles have turned both halves off.
+ *
+ * The year leads, the way it reads on a folder: "2024 - A Long Weekend Away".
+ */
+private fun Category.gridLabel(labels: CategoryLabels): String? =
+    listOfNotNull(
+        year.takeIf { labels.showYear }?.toString(),
+        name.takeIf { labels.showTitle },
+    ).joinToString(" - ")
+        .ifEmpty { null }

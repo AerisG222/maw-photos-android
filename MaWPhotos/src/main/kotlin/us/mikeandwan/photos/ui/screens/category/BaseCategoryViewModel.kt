@@ -2,10 +2,8 @@ package us.mikeandwan.photos.ui.screens.category
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +13,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.BuildConfig
 import us.mikeandwan.photos.domain.CategoryRepository
 import us.mikeandwan.photos.domain.models.Category
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
@@ -76,10 +73,6 @@ abstract class BaseCategoryViewModel(
 
         categoryJob?.cancel()
         categoryJob = viewModelScope.launch {
-            if (BuildConfig.DEBUG) {
-                delay(500.milliseconds)
-            }
-
             categoryRepository
                 .getCategory(categoryId)
                 .collect { newCategory -> _category.update { newCategory } }
@@ -98,10 +91,6 @@ abstract class BaseCategoryViewModel(
 
         mediaJob?.cancel()
         mediaJob = viewModelScope.launch {
-            if (BuildConfig.DEBUG) {
-                delay(1000.milliseconds)
-            }
-
             categoryRepository
                 .getMedia(categoryId)
                 .filterIsInstance<ExternalCallStatus.Success<List<Media>>>()

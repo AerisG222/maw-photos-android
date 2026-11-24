@@ -104,21 +104,12 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
     val snackbarHostState = remember { SnackbarHostState() }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
 
-    val years by vm.years.collectAsStateWithLifecycle(initialValue = emptyList())
-    val recentSearchTerms by vm.recentSearchTerms.collectAsStateWithLifecycle(
-        initialValue = emptyList(),
-    )
-    val navArea by vm.navArea.collectAsStateWithLifecycle()
-    val topBarState by vm.topBarState.collectAsStateWithLifecycle()
+    // only what the shell itself needs is read here.  the rail's lists and the top bar's state are
+    // read by the composables that draw them, so a change to who is in the people list or what the
+    // title says recomposes the rail or the bar rather than this whole function
     val enableDrawerGestures by vm.enableDrawerGestures.collectAsStateWithLifecycle()
-    val activeYear by vm.activeYear.collectAsStateWithLifecycle()
-    val clans by vm.clans.collectAsStateWithLifecycle()
-    val people by vm.people.collectAsStateWithLifecycle()
-    val countries by vm.countries.collectAsStateWithLifecycle()
-    val activeFeedSubject by vm.activeFeedSubject.collectAsStateWithLifecycle()
     val authStatus by vm.authenticationStatus.collectAsStateWithLifecycle()
     val userStatus by vm.userStatus.collectAsStateWithLifecycle()
-    val faceRecognitionAccess by vm.faceRecognitionAccess.collectAsStateWithLifecycle()
     val showReauthorizePrompt by vm.showReauthorizePrompt.collectAsStateWithLifecycle()
 
     val appActions = rememberMawAppActions(
@@ -173,22 +164,26 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
         }
     }
 
-    val entryProvider = entryProvider {
-        login()
-        inactiveUser()
-        about()
-        categories()
-        category()
-        categoryItem()
-        mediaFeed()
-        mediaFeedItem()
-        people()
-        places()
-        random()
-        randomItem()
-        search()
-        settings()
-        upload()
+    // built once: the routes it maps never change, and a new provider on every recomposition is a
+    // new lambda handed to every entry
+    val entryProvider = remember {
+        entryProvider {
+            login()
+            inactiveUser()
+            about()
+            categories()
+            category()
+            categoryItem()
+            mediaFeed()
+            mediaFeedItem()
+            people()
+            places()
+            random()
+            randomItem()
+            search()
+            settings()
+            upload()
+        }
     }
 
     MawPhotosTheme {
@@ -200,34 +195,7 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
                     ModalDrawerSheet(
                         drawerContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     ) {
-                        NavigationRail(
-                            activeArea = navArea,
-                            // hidden outright when the API will refuse everything behind it - see
-                            // AuthService.faceRecognitionAccess.  Unknown leaves it showing, so a
-                            // scope check that has not answered yet cannot blink the entry away.
-                            showPeople = faceRecognitionAccess != ScopeAccess.Denied,
-                            years = years,
-                            activeYear = activeYear,
-                            clans = clans,
-                            people = people,
-                            countries = countries,
-                            activeFeedSubject = activeFeedSubject,
-                            recentSearchTerms = recentSearchTerms,
-                            clearRandomPhotos = vm::clearRandomPhotos,
-                            clearSearchHistory = vm::clearSearchHistory,
-                            navigateToCategories = { appActions.navigateToCategories(null) },
-                            navigateToCategoriesByYear = { appActions.navigateToCategories(it) },
-                            navigateToPeople = { appActions.navigateToPeople() },
-                            navigateToPlaces = { appActions.navigateToPlaces() },
-                            navigateToPlace = { appActions.navigateToPlace(it) },
-                            navigateToMediaFeed = { appActions.navigateToMediaFeed(it) },
-                            navigateToRandom = { appActions.navigateToRandom() },
-                            navigateToSearch = { appActions.navigateToSearch() },
-                            navigateToSearchWithTerm = { appActions.navigateToSearch(it) },
-                            navigateToSettings = { appActions.navigateToSettings() },
-                            navigateToUpload = { appActions.navigateToUpload() },
-                            navigateToAbout = { appActions.navigateToAbout() },
-                        )
+                        AppNavigationRail(vm = vm, appActions = appActions)
                     }
                 },
             ) {
@@ -253,6 +221,8 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
                             },
                         ),
                     topBar = {
+                        val topBarState by vm.topBarState.collectAsStateWithLifecycle()
+
                         if (topBarState.show) {
                             TopBar(
                                 scrollBehavior,
@@ -294,4 +264,56 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
             }
         }
     }
+}
+
+/**
+ * The rail inside the drawer, reading its own state.
+ *
+ * Kept apart from [MawPhotosApp] so the lists it shows - years, people, clans, countries, recent
+ * searches - are only read here: the drawer's content stays composed while it is closed, and reading
+ * them in the shell would recompose all of it every time one of them changed.
+ */
+@Composable
+private fun AppNavigationRail(
+    vm: MawPhotosAppViewModel,
+    appActions: MawAppActions,
+) {
+    val years by vm.years.collectAsStateWithLifecycle(initialValue = emptyList())
+    val recentSearchTerms by vm.recentSearchTerms.collectAsStateWithLifecycle()
+    val navArea by vm.navArea.collectAsStateWithLifecycle()
+    val activeYear by vm.activeYear.collectAsStateWithLifecycle()
+    val clans by vm.clans.collectAsStateWithLifecycle()
+    val people by vm.people.collectAsStateWithLifecycle()
+    val countries by vm.countries.collectAsStateWithLifecycle()
+    val activeFeedSubject by vm.activeFeedSubject.collectAsStateWithLifecycle()
+    val faceRecognitionAccess by vm.faceRecognitionAccess.collectAsStateWithLifecycle()
+
+    NavigationRail(
+        activeArea = navArea,
+        // hidden outright when the API will refuse everything behind it - see
+        // AuthService.faceRecognitionAccess.  Unknown leaves it showing, so a
+        // scope check that has not answered yet cannot blink the entry away.
+        showPeople = faceRecognitionAccess != ScopeAccess.Denied,
+        years = years,
+        activeYear = activeYear,
+        clans = clans,
+        people = people,
+        countries = countries,
+        activeFeedSubject = activeFeedSubject,
+        recentSearchTerms = recentSearchTerms,
+        clearRandomPhotos = vm::clearRandomPhotos,
+        clearSearchHistory = vm::clearSearchHistory,
+        navigateToCategories = { appActions.navigateToCategories(null) },
+        navigateToCategoriesByYear = { appActions.navigateToCategories(it) },
+        navigateToPeople = { appActions.navigateToPeople() },
+        navigateToPlaces = { appActions.navigateToPlaces() },
+        navigateToPlace = { appActions.navigateToPlace(it) },
+        navigateToMediaFeed = { appActions.navigateToMediaFeed(it) },
+        navigateToRandom = { appActions.navigateToRandom() },
+        navigateToSearch = { appActions.navigateToSearch() },
+        navigateToSearchWithTerm = { appActions.navigateToSearch(it) },
+        navigateToSettings = { appActions.navigateToSettings() },
+        navigateToUpload = { appActions.navigateToUpload() },
+        navigateToAbout = { appActions.navigateToAbout() },
+    )
 }
