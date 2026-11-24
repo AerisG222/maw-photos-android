@@ -121,25 +121,20 @@ class CategoryRepository
 
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getMediaForCategory(categoryId)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_MEDIA))
+                val status = apiErrorHandler.toCallStatus(
+                    api.getMediaForCategory(categoryId),
+                    ERR_MSG_LOAD_MEDIA,
+                ) { result ->
+                    val media = result.map { it.toDomainMedia() }
+
+                    if (media.isNotEmpty()) {
+                        cachedCategoryMedia.put(categoryId, media)
                     }
 
-                    is ApiResult.Empty -> {
-                        emit(apiErrorHandler.handleEmpty(result, ERR_MSG_LOAD_MEDIA))
-                    }
-
-                    is ApiResult.Success -> {
-                        val media = result.result.map { it.toDomainMedia() }
-
-                        if (media.isNotEmpty()) {
-                            cachedCategoryMedia.put(categoryId, media)
-                        }
-
-                        emit(ExternalCallStatus.Success(media))
-                    }
+                    media
                 }
+
+                emit(status)
             }
 
         override fun getCategories(year: Int) =
@@ -192,107 +187,74 @@ class CategoryRepository
         ) = flow {
             emit(ExternalCallStatus.Loading)
 
-            when (val result = api.setFavorite(categoryId, isFavorite)) {
-                is ApiResult.Error -> {
-                    emit(apiErrorHandler.handleError(result, ERR_MSG_SET_FAVORITE))
-                }
+            val status = apiErrorHandler.toCallStatus(
+                api.setFavorite(categoryId, isFavorite),
+                ERR_MSG_SET_FAVORITE,
+            ) { category ->
+                catDao.setIsFavorite(category.id, category.isFavorite)
 
-                is ApiResult.Empty -> {
-                    emit(apiErrorHandler.handleEmpty(result, ERR_MSG_SET_FAVORITE))
-                }
-
-                is ApiResult.Success -> {
-                    val category = result.result
-
-                    catDao.setIsFavorite(category.id, category.isFavorite)
-
-                    emit(ExternalCallStatus.Success(category.toDomainCategory()))
-                }
+                category.toDomainCategory()
             }
+
+            emit(status)
         }
 
         fun loadYears(errorMessage: String?) =
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getYears()) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, errorMessage))
-                    }
-
-                    is ApiResult.Empty -> {
-                        emit(apiErrorHandler.handleEmpty(result, errorMessage))
-                    }
-
-                    is ApiResult.Success -> {
-                        val years = result.result
-
-                        if (years.isEmpty()) {
-                            emit(ExternalCallStatus.Success(emptyList()))
-                        } else {
-                            val dbYears = years.map { Year(it) }
-
-                            db.withTransaction {
-                                yearDao.upsert(dbYears)
-                            }
-
-                            emit(ExternalCallStatus.Success(dbYears.map { it.year }))
+                val status = apiErrorHandler.toCallStatus(api.getYears(), errorMessage) { years ->
+                    if (years.isNotEmpty()) {
+                        db.withTransaction {
+                            yearDao.upsert(years.map { Year(it) })
                         }
                     }
+
+                    years
                 }
+
+                emit(status)
             }
 
         fun loadCategories(year: Int) =
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getCategoriesForYear(year)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_CATEGORIES))
-                    }
+                val status = apiErrorHandler.toCallStatus(
+                    api.getCategoriesForYear(year),
+                    ERR_MSG_LOAD_CATEGORIES,
+                ) { categories ->
+                    saveCategoriesToDb(categories, listOf(Year(year, true)))
 
-                    is ApiResult.Empty -> {
-                        emit(apiErrorHandler.handleEmpty(result, ERR_MSG_LOAD_CATEGORIES))
-                    }
-
-                    is ApiResult.Success -> {
-                        val categories = result.result
-                        saveCategoriesToDb(categories, listOf(Year(year, true)))
-                        emit(ExternalCallStatus.Success(categories))
-                    }
+                    categories
                 }
+
+                emit(status)
             }
 
         fun loadUpdatedCategories(latestModifyDate: Instant) =
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getUpdatedCategories(latestModifyDate)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_CATEGORIES))
+                val status = apiErrorHandler.toCallStatus(
+                    api.getUpdatedCategories(latestModifyDate),
+                    ERR_MSG_LOAD_CATEGORIES,
+                ) { categories ->
+                    if (categories.isNotEmpty()) {
+                        val allYears = yearDao.getYears().first()
+                        val newYears = categories
+                            .map { it.effectiveDate.year }
+                            .distinct()
+                            .filter { !allYears.contains(it) }
+                            .map { Year(it, false) }
+
+                        saveCategoriesToDb(categories, newYears)
                     }
 
-                    is ApiResult.Empty -> {
-                        emit(apiErrorHandler.handleEmpty(result, ERR_MSG_LOAD_CATEGORIES))
-                    }
-
-                    is ApiResult.Success -> {
-                        val categories = result.result
-                        if (categories.isEmpty()) {
-                            emit(ExternalCallStatus.Success(emptyList()))
-                        } else {
-                            val allYears = yearDao.getYears().first()
-                            val newYears = categories
-                                .map { it.effectiveDate.year }
-                                .distinct()
-                                .filter { !allYears.contains(it) }
-                                .map { Year(it, false) }
-
-                            saveCategoriesToDb(categories, newYears)
-                            emit(ExternalCallStatus.Success(categories.map { it.toDomainCategory() }))
-                        }
-                    }
+                    categories.map { it.toDomainCategory() }
                 }
+
+                emit(status)
             }
 
         fun loadCategory(categoryId: Uuid) =

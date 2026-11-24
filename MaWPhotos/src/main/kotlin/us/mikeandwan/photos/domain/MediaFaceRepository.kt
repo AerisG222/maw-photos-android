@@ -46,29 +46,23 @@ class MediaFaceRepository
 
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getFaces(mediaId)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_FACES))
-                    }
-
+                val status = apiErrorHandler.toCallStatus(
+                    api.getFaces(mediaId),
+                    ERR_MSG_LOAD_FACES,
                     // the API answers an empty list rather than a 404 for a media item nobody was
                     // detected in, so an empty body is a shape this should never see - but a media
                     // item with no faces is an ordinary answer either way, and caching it stops the
                     // pager asking again every time it comes back
-                    is ApiResult.Empty -> {
-                        cachedFaces.put(mediaId, emptyList())
-
-                        emit(ExternalCallStatus.Success(emptyList()))
-                    }
-
-                    is ApiResult.Success -> {
-                        val faces = result.result.map { it.toDomainDetectedFace() }
-
-                        cachedFaces.put(mediaId, faces)
-
-                        emit(ExternalCallStatus.Success(faces))
-                    }
+                    onEmpty = {
+                        emptyList<DetectedFace>().also { cachedFaces.put(mediaId, it) }
+                    },
+                ) { result ->
+                    result
+                        .map { it.toDomainDetectedFace() }
+                        .also { cachedFaces.put(mediaId, it) }
                 }
+
+                emit(status)
             }
 
         fun clear() {

@@ -10,6 +10,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import timber.log.Timber
 import us.mikeandwan.photos.domain.ApiErrorHandler
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
+import us.mikeandwan.photos.domain.toCallStatus
 
 abstract class BaseApiClient {
     private val mimeMap by lazy { MimeTypeMap.getSingleton() }
@@ -22,20 +23,7 @@ abstract class BaseApiClient {
     ) = flow<ExternalCallStatus<TEmit>> {
         emit(ExternalCallStatus.Loading)
 
-        when (val result = apiCall()) {
-            is ApiResult.Error -> {
-                emit(apiErrorHandler.handleError(result, errorMessage))
-            }
-
-            is ApiResult.Empty -> {
-                emit(apiErrorHandler.handleEmpty(result, errorMessage))
-            }
-
-            is ApiResult.Success -> {
-                val res = onSuccess(result.result)
-                emit(ExternalCallStatus.Success(res))
-            }
-        }
+        emit(apiErrorHandler.toCallStatus(apiCall(), errorMessage, onSuccess = onSuccess))
     }
 
     protected suspend fun <T> makeApiCall(

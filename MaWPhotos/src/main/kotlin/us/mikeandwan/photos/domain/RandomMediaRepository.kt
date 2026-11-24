@@ -43,19 +43,13 @@ class RandomMediaRepository
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getRandomMedia(count)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_FETCH))
-                    }
-
-                    is ApiResult.Empty -> {
-                        emit(apiErrorHandler.handleEmpty(result, ERR_MSG_FETCH))
-                    }
-
-                    is ApiResult.Success -> {
-                        emit(ExternalCallStatus.Success(result.result.map { it.toDomainMedia() }))
-                    }
-                }
+                emit(
+                    apiErrorHandler.toCallStatus(api.getRandomMedia(count), ERR_MSG_FETCH) { media ->
+                        media.map {
+                            it.toDomainMedia()
+                        }
+                    },
+                )
             }
 
         fun loadNextPage() =

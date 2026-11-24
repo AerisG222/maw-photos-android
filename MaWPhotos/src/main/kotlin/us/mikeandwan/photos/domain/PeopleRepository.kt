@@ -53,24 +53,16 @@ class PeopleRepository
 
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getPeople()) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_PEOPLE))
-                    }
+                val status = apiErrorHandler.toCallStatus(api.getPeople(), ERR_MSG_LOAD_PEOPLE) { result ->
+                    val people = result.map { it.toDomainPerson() }
 
-                    is ApiResult.Empty -> {
-                        emit(apiErrorHandler.handleEmpty(result, ERR_MSG_LOAD_PEOPLE))
-                    }
+                    _people.update { people }
+                    loadedAt = Clock.System.now()
 
-                    is ApiResult.Success -> {
-                        val people = result.result.map { it.toDomainPerson() }
-
-                        _people.update { people }
-                        loadedAt = Clock.System.now()
-
-                        emit(ExternalCallStatus.Success(people))
-                    }
+                    people
                 }
+
+                emit(status)
             }
 
         /**
@@ -83,26 +75,18 @@ class PeopleRepository
         suspend fun setIsFavorite(
             person: Person,
             isFavorite: Boolean,
-        ): Boolean =
-            when (val result = api.setPersonFavorite(person.id, isFavorite)) {
-                is ApiResult.Success -> {
-                    updatePerson(result.result.toDomainPerson())
+        ): Boolean {
+            val status = apiErrorHandler.toCallStatus(
+                api.setPersonFavorite(person.id, isFavorite),
+                ERR_MSG_SET_FAVORITE,
+            ) {
+                updatePerson(it.toDomainPerson())
 
-                    result.result.isFavorite
-                }
-
-                is ApiResult.Error -> {
-                    apiErrorHandler.handleError(result, ERR_MSG_SET_FAVORITE)
-
-                    person.isFavorite
-                }
-
-                is ApiResult.Empty -> {
-                    apiErrorHandler.handleEmpty(result, ERR_MSG_SET_FAVORITE)
-
-                    person.isFavorite
-                }
+                it.isFavorite
             }
+
+            return (status as? ExternalCallStatus.Success)?.result ?: person.isFavorite
+        }
 
         private fun updatePerson(updated: Person) {
             _people.update { currentList ->

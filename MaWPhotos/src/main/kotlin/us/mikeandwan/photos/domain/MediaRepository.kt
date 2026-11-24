@@ -24,22 +24,18 @@ class MediaRepository
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getExifData(mediaId)) {
-                    is ApiResult.Error -> emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_EXIF))
-                    is ApiResult.Empty -> emit(apiErrorHandler.handleEmpty(result, ERR_MSG_LOAD_EXIF))
-                    is ApiResult.Success -> emit(ExternalCallStatus.Success(result.result))
-                }
+                emit(apiErrorHandler.toCallStatus(api.getExifData(mediaId), ERR_MSG_LOAD_EXIF) { it })
             }
 
         fun getComments(mediaId: Uuid) =
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getComments(mediaId)) {
-                    is ApiResult.Error -> emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_COMMENTS))
-                    is ApiResult.Empty -> emit(apiErrorHandler.handleEmpty(result, ERR_MSG_LOAD_COMMENTS))
-                    is ApiResult.Success -> emit(ExternalCallStatus.Success(result.result.map { it.toDomainComment() }))
+                val status = apiErrorHandler.toCallStatus(api.getComments(mediaId), ERR_MSG_LOAD_COMMENTS) { comments ->
+                    comments.map { it.toDomainComment() }
                 }
+
+                emit(status)
             }
 
         fun addComment(
@@ -48,11 +44,12 @@ class MediaRepository
         ) = flow {
             emit(ExternalCallStatus.Loading)
 
-            when (val result = api.addComment(mediaId, comment)) {
-                is ApiResult.Error -> emit(apiErrorHandler.handleError(result, ERR_MSG_ADD_COMMENTS))
-                is ApiResult.Empty -> emit(apiErrorHandler.handleEmpty(result, ERR_MSG_ADD_COMMENTS))
-                is ApiResult.Success -> emit(ExternalCallStatus.Success(result.result.toDomainComment()))
-            }
+            emit(
+                apiErrorHandler.toCallStatus(
+                    api.addComment(mediaId, comment),
+                    ERR_MSG_ADD_COMMENTS,
+                ) { it.toDomainComment() },
+            )
         }
 
         fun setFavorite(
@@ -61,10 +58,6 @@ class MediaRepository
         ) = flow {
             emit(ExternalCallStatus.Loading)
 
-            when (val result = api.setFavorite(mediaId, isFavorite)) {
-                is ApiResult.Error -> emit(apiErrorHandler.handleError(result, ERR_MSG_SET_RATING))
-                is ApiResult.Empty -> emit(apiErrorHandler.handleEmpty(result, ERR_MSG_SET_RATING))
-                is ApiResult.Success -> emit(ExternalCallStatus.Success(result.result))
-            }
+            emit(apiErrorHandler.toCallStatus(api.setFavorite(mediaId, isFavorite), ERR_MSG_SET_RATING) { it })
         }
     }

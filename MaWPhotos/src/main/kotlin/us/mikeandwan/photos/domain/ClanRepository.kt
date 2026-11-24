@@ -48,27 +48,25 @@ class ClanRepository
 
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getClans()) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_CLANS))
-                    }
-
+                val status = apiErrorHandler.toCallStatus(
+                    api.getClans(),
+                    ERR_MSG_LOAD_CLANS,
                     // a caller with no clans yet is the normal starting state rather than a failure
-                    is ApiResult.Empty -> {
+                    onEmpty = {
                         isLoaded = true
 
-                        emit(ExternalCallStatus.Success(emptyList()))
-                    }
+                        emptyList()
+                    },
+                ) { result ->
+                    val clans = result.map { it.toDomainClan() }
 
-                    is ApiResult.Success -> {
-                        val clans = result.result.map { it.toDomainClan() }
+                    _clans.update { clans.sortedBy { clan -> clan.name } }
+                    isLoaded = true
 
-                        _clans.update { clans.sortedBy { clan -> clan.name } }
-                        isLoaded = true
-
-                        emit(ExternalCallStatus.Success(clans))
-                    }
+                    clans
                 }
+
+                emit(status)
             }
 
         suspend fun createClan(

@@ -68,31 +68,27 @@ class PlaceRepository
             flow {
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getPlaces(parentId)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_PLACES))
-                    }
-
+                val status = apiErrorHandler.toCallStatus(
+                    api.getPlaces(parentId),
+                    ERR_MSG_LOAD_PLACES,
                     // a body-less success.  an empty listing normally arrives as an empty array and
                     // lands below as a success with no rows, which at the bottom of the tree is the
                     // ordinary answer rather than a failure - this is the same thing said
                     // differently.
-                    is ApiResult.Empty -> {
-                        emit(ExternalCallStatus.Success(emptyList()))
+                    onEmpty = { emptyList() },
+                ) { result ->
+                    val places = result.map { it.toDomainPlace() }
+
+                    cache(places)
+
+                    if (parentId == null) {
+                        _countries.update { places }
                     }
 
-                    is ApiResult.Success -> {
-                        val places = result.result.map { it.toDomainPlace() }
-
-                        cache(places)
-
-                        if (parentId == null) {
-                            _countries.update { places }
-                        }
-
-                        emit(ExternalCallStatus.Success(places))
-                    }
+                    places
                 }
+
+                emit(status)
             }
 
         /**
@@ -148,31 +144,27 @@ class PlaceRepository
 
                 emit(ExternalCallStatus.Loading)
 
-                when (val result = api.getMediaPlaces(mediaId)) {
-                    is ApiResult.Error -> {
-                        emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_MEDIA_PLACES))
-                    }
-
+                val status = apiErrorHandler.toCallStatus(
+                    api.getMediaPlaces(mediaId),
+                    ERR_MSG_LOAD_MEDIA_PLACES,
                     // a media item nobody geocoded answers with an empty array, which lands below.
                     // a body-less success says the same thing differently, and caching it stops the
                     // pager asking again every time it comes back to the item.
-                    is ApiResult.Empty -> {
-                        cachedMediaPlaces.put(mediaId, emptyList())
+                    onEmpty = {
+                        emptyList<Place>().also { cachedMediaPlaces.put(mediaId, it) }
+                    },
+                ) { result ->
+                    val places = result
+                        .map { it.toDomainPlace() }
+                        .sortedWith(broadestFirst)
 
-                        emit(ExternalCallStatus.Success(emptyList()))
-                    }
+                    cache(places)
+                    cachedMediaPlaces.put(mediaId, places)
 
-                    is ApiResult.Success -> {
-                        val places = result.result
-                            .map { it.toDomainPlace() }
-                            .sortedWith(broadestFirst)
-
-                        cache(places)
-                        cachedMediaPlaces.put(mediaId, places)
-
-                        emit(ExternalCallStatus.Success(places))
-                    }
+                    places
                 }
+
+                emit(status)
             }
 
         /**
