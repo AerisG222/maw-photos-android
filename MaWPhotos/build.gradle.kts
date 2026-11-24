@@ -150,7 +150,6 @@ dependencies {
 
     baselineProfile(project(":baselineprofile"))
 
-    implementation(libs.jetbrains.kotlin.stdlib)
     implementation(libs.jetbrains.coroutines.android)
     implementation(libs.jetbrains.kotlinx.serialization.json)
     implementation(libs.jetbrains.kotlinx.datetime)
@@ -168,7 +167,7 @@ dependencies {
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.lifecycle.viewmodel)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
-    implementation(libs.androidx.lifecycle)
+    implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.compose)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.okhttp)
