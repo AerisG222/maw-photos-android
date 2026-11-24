@@ -182,6 +182,10 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
+    // watches debug builds for activities, view models and views that outlive their lifecycle, and
+    // installs itself when the app starts - there is nothing to call
+    debugImplementation(libs.leakcanary)
+
     implementation(libs.google.hilt)
     ksp(libs.google.hilt.android.compiler)
 
