@@ -1,5 +1,13 @@
 # Release Notes
 
+## v9.16 : 11/24/2026
+
+- new video player with play/pause, a seek bar, and the elapsed and total time, which hide while a video plays and come back with a tap
+- videos now move with the page when swiping between items
+- fix failed uploads being shown as successful
+- fix swiping through photos past the first page of a feed
+- dependency updates
+
 ## v9.15 : 11/02/2026
 
 - filters and the shuffle setting are now remembered, and can also be changed in settings
