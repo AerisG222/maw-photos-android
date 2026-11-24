@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -48,7 +47,6 @@ import us.mikeandwan.photos.domain.PeopleRepository
 import us.mikeandwan.photos.domain.PlaceRepository
 import us.mikeandwan.photos.domain.RandomMediaRepository
 import us.mikeandwan.photos.domain.SearchRepository
-import us.mikeandwan.photos.domain.models.ErrorMessage
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.domain.models.NavigationArea
 import us.mikeandwan.photos.domain.models.Person
@@ -136,9 +134,7 @@ class MawPhotosAppViewModel
         private val _navigationEvents = Channel<NavKey>(Channel.BUFFERED)
         val navigationEvents = _navigationEvents.receiveAsFlow()
 
-        val errorsToDisplay = errorRepository.error
-            .filterIsInstance<ErrorMessage.Display>()
-            .map { it }
+        val errorsToDisplay = errorRepository.errors
 
         val recentSearchTerms = searchRepository
             .getSearchHistory()

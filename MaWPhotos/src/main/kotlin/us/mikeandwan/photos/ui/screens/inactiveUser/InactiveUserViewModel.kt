@@ -50,7 +50,7 @@ class InactiveUserViewModel
                 _isLoading.update { false }
 
                 if (configRepository.userStatus.value is UserStatus.Inactive) {
-                    errorRepository.showThenClearError("Sorry, your account is still inactive.")
+                    errorRepository.showError("Sorry, your account is still inactive.")
                 }
             }
         }

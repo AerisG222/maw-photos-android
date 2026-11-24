@@ -2,7 +2,6 @@ package us.mikeandwan.photos.domain
 
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -70,8 +69,7 @@ class RandomMediaRepository
                 try {
                     emitAll(
                         fetch(PAGE_SIZE).onEach { status ->
-                            // being cancelled says nothing about whether the page can be loaded
-                            if (status is ExternalCallStatus.Error && status.cause !is CancellationException) {
+                            if (status is ExternalCallStatus.Error) {
                                 _loadFailed.update { true }
                             }
 

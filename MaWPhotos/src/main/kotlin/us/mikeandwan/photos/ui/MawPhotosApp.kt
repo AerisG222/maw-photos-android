@@ -31,7 +31,9 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.coroutines.launch
@@ -157,10 +159,16 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
                 appActions.navigate(route)
             }
         }
+    }
 
-        launch {
-            vm.errorsToDisplay.collect {
-                snackbarHostState.showSnackbar(it.message)
+    // only while the app can be seen: a message that arrives in the background is dropped rather
+    // than shown to nobody, and one already on screen goes when the app does
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            vm.errorsToDisplay.collect { message ->
+                snackbarHostState.showSnackbar(message)
             }
         }
     }

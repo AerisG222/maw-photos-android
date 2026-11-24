@@ -2,7 +2,6 @@ package us.mikeandwan.photos.domain
 
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
@@ -18,10 +17,6 @@ class ApiErrorHandler
             error: ApiResult.Error,
             message: String?,
         ): ExternalCallStatus<Nothing> {
-            if (error.exception is CancellationException) {
-                return error.toExternalCallStatus()
-            }
-
             val detailedLog =
                 "API Error: ${error.exception?.message ?: "Unknown error"}\nCode: ${error.errorCode}\nMessage: ${error.error}"
             errorRepository.logError(detailedLog, error.exception)

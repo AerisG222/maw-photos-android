@@ -2,6 +2,7 @@ package us.mikeandwan.photos.api
 
 import android.webkit.MimeTypeMap
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.flow
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
@@ -52,6 +53,10 @@ abstract class BaseApiClient {
             }
 
             return result
+        } catch (e: CancellationException) {
+            // a cancelled caller has to stop rather than be handed an error to carry on with -
+            // turning it into a result is what let cancelled work keep running to completion
+            throw e
         } catch (t: Throwable) {
             return ApiResult.Error("$name failed", null, t)
         }

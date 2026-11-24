@@ -146,7 +146,7 @@ class CategoriesViewModel
                                     else -> "${it.result.count()} categories updated"
                                 }
 
-                                errorRepository.showThenClearError(msg)
+                                errorRepository.showError(msg)
                             }
 
                             is ExternalCallStatus.Error -> {
@@ -156,7 +156,7 @@ class CategoriesViewModel
                                 Timber.e(it.message)
                                 Timber.e(it.cause)
 
-                                errorRepository.showThenClearError(
+                                errorRepository.showError(
                                     "There was an error loading categories",
                                 )
                             }

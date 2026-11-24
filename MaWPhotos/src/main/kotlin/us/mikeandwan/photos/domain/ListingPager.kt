@@ -2,7 +2,6 @@ package us.mikeandwan.photos.domain
 
 import java.net.HttpURLConnection
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -103,10 +102,7 @@ internal class ListingPager<TApi, TDomain>(
 
                             emit(ExternalCallStatus.Success(emptyList()))
                         } else {
-                            // being cancelled says nothing about whether the page can be loaded
-                            if (result.exception !is CancellationException) {
-                                _loadFailed.update { true }
-                            }
+                            _loadFailed.update { true }
 
                             emit(apiErrorHandler.handleError(result, errorMessage))
                         }

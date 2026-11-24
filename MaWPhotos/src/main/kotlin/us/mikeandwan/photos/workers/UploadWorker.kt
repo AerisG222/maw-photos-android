@@ -14,7 +14,6 @@ import dagger.assisted.AssistedInject
 import java.io.File
 import java.net.HttpURLConnection
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import us.mikeandwan.photos.R
@@ -57,10 +56,6 @@ class UploadWorker
                 // outcome has to be read from what it answers - a try/catch around the call never
                 // sees a failure, and would delete the file as though it had been uploaded
                 val result = apiClient.uploadFile(fileToUpload)
-
-                // the client also turns cancellation into an error result, and a worker that has
-                // been stopped must not go on to give up on the file and delete it
-                ensureActive()
 
                 when (val outcome = uploadOutcome(result, runAttemptCount)) {
                     UploadOutcome.Uploaded -> {
