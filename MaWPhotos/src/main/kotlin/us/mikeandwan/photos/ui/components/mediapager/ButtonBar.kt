@@ -1,23 +1,26 @@
 package us.mikeandwan.photos.ui.components.mediapager
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
 import us.mikeandwan.photos.R
 import us.mikeandwan.photos.domain.models.MediaType
+import us.mikeandwan.photos.ui.theme.MawPhotosTheme
 
+/**
+ * The actions on the item being looked at, as a floating toolbar over the bottom of the pager - it
+ * covers only as much of the photo as the buttons need, where a full-width bar hid a strip of it.
+ */
 @Composable
 fun ButtonBar(
     activeMediaType: MediaType,
@@ -36,59 +39,48 @@ fun ButtonBar(
     onViewDetails: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val color = MaterialTheme.colorScheme.onSurface
-    val toggleColors = IconButtonDefaults.iconToggleButtonColors(
-        contentColor = color,
-        checkedContentColor = color,
-    )
-    val slideshowIcon = remember(isSlideshowPlaying) {
-        when {
-            isSlideshowPlaying -> R.drawable.ic_stop
-            else -> R.drawable.ic_play_arrow
-        }
-    }
-
-    val favoriteIcon = remember(isFavorite) {
-        when {
-            isFavorite -> R.drawable.ic_favorite
-            else -> R.drawable.ic_favorite_border
-        }
-    }
-
-    Row(
-        horizontalArrangement = Arrangement.Absolute.SpaceAround,
-        modifier = modifier
-            .padding(2.dp, 8.dp, 2.dp, 8.dp)
-            .fillMaxWidth(),
+    HorizontalFloatingToolbar(
+        expanded = true,
+        // the colors the full-width bar had - quiet grey icons, so the one toggle that fills in when
+        // on is what stands out
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            toolbarContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = modifier,
     ) {
+        // the toolbar sets the content color for its container, and the toggles whose icon already
+        // changes with their state keep to it rather than also changing color
+        val iconColor = LocalContentColor.current
+        val iconSwapToggleColors = IconButtonDefaults.iconToggleButtonColors(
+            contentColor = iconColor,
+            checkedContentColor = iconColor,
+        )
+
         if (activeMediaType == MediaType.Photo) {
             IconButton(onClick = onRotateLeft) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_rotate_left),
                     contentDescription = stringResource(id = R.string.rotate_left_icon_description),
-                    tint = color,
                 )
             }
 
             IconButton(onClick = onRotateRight) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_rotate_right),
-                    contentDescription = stringResource(
-                        id = R.string.rotate_right_icon_description,
-                    ),
-                    tint = color,
+                    contentDescription = stringResource(id = R.string.rotate_right_icon_description),
                 )
             }
 
             if (canHighlightFaces) {
-                // lit while the boxes are being drawn, the same way the media feed marks its own
-                // filters as on
+                // the same icon either way, so being on is shown by filling it in
                 IconToggleButton(
                     checked = showFaceHighlights,
                     onCheckedChange = { onToggleFaceHighlights() },
                     colors = IconButtonDefaults.iconToggleButtonColors(
-                        contentColor = color,
-                        checkedContentColor = MaterialTheme.colorScheme.primary,
+                        contentColor = iconColor,
+                        checkedContainerColor = MaterialTheme.colorScheme.primary,
+                        checkedContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
                     Icon(
@@ -100,28 +92,23 @@ fun ButtonBar(
                 }
             }
 
-            // toggles rather than plain buttons, so they are announced with whether they are on -
-            // the icon swap alone only shows it.  the color stays put; the icon already changes.
             IconToggleButton(
                 checked = isSlideshowPlaying,
                 onCheckedChange = { onToggleSlideshow() },
-                colors = toggleColors,
+                colors = iconSwapToggleColors,
             ) {
                 Icon(
-                    painter = painterResource(id = slideshowIcon),
-                    contentDescription = stringResource(
-                        id = R.string.toggle_slideshow_icon_description,
+                    painter = painterResource(
+                        id = if (isSlideshowPlaying) R.drawable.ic_stop else R.drawable.ic_play_arrow,
                     ),
+                    contentDescription = stringResource(id = R.string.toggle_slideshow_icon_description),
                 )
             }
 
             IconButton(onClick = onShare) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_share),
-                    contentDescription = stringResource(
-                        id = R.string.share_photo_icon_description,
-                    ),
-                    tint = color,
+                    contentDescription = stringResource(id = R.string.share_photo_icon_description),
                 )
             }
         }
@@ -131,24 +118,67 @@ fun ButtonBar(
         IconToggleButton(
             checked = isFavorite,
             onCheckedChange = { onToggleFavorite() },
-            colors = toggleColors,
+            // the filled heart turns the primary yellow too, as it does on the grid tiles
+            colors = IconButtonDefaults.iconToggleButtonColors(
+                contentColor = iconColor,
+                checkedContentColor = MaterialTheme.colorScheme.primary,
+            ),
         ) {
             Icon(
-                painter = painterResource(id = favoriteIcon),
-                contentDescription = stringResource(
-                    id = R.string.toggle_favorite_icon_description,
+                painter = painterResource(
+                    id = if (isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
                 ),
+                contentDescription = stringResource(id = R.string.toggle_favorite_icon_description),
             )
         }
 
         IconButton(onClick = onViewDetails) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_keyboard_double_arrow_up),
-                contentDescription = stringResource(
-                    id = R.string.view_media_details_icon_description,
-                ),
-                tint = color,
+                contentDescription = stringResource(id = R.string.view_media_details_icon_description),
             )
         }
+    }
+}
+
+@Preview
+@Composable
+private fun ButtonBarPhotoPreview() {
+    MawPhotosTheme {
+        ButtonBar(
+            activeMediaType = MediaType.Photo,
+            isSlideshowPlaying = false,
+            isFavorite = true,
+            showFaceHighlights = true,
+            canHighlightFaces = true,
+            onRotateLeft = {},
+            onRotateRight = {},
+            onToggleFaceHighlights = {},
+            onToggleFavorite = {},
+            onToggleSlideshow = {},
+            onShare = {},
+            onViewDetails = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ButtonBarVideoPreview() {
+    MawPhotosTheme {
+        ButtonBar(
+            activeMediaType = MediaType.Video,
+            isSlideshowPlaying = false,
+            isFavorite = false,
+            showFaceHighlights = false,
+            canHighlightFaces = true,
+            onRotateLeft = {},
+            onRotateRight = {},
+            onToggleFaceHighlights = {},
+            onToggleFavorite = {},
+            onToggleSlideshow = {},
+            onShare = {},
+            onViewDetails = {},
+        )
     }
 }

@@ -35,7 +35,10 @@ val md_theme_light_scrim = Color(0xFF000000)
 val md_theme_dark_primary = Color(0xFFf0b400)
 val md_theme_dark_onPrimary = Color(0xFF2e240f)
 val md_theme_dark_primaryContainer = Color(0xFF21212c)
-val md_theme_dark_onPrimaryContainer = Color(0xFF2e240f)
+
+// the primary yellow, as the light theme pairs its container with its own primary - the dark brown
+// this was could barely be told from the container, which Material components draw on by default
+val md_theme_dark_onPrimaryContainer = Color(0xFFf0b400)
 val md_theme_dark_secondary = Color(0xFF7f75b8)
 val md_theme_dark_onSecondary = Color(0xFF2e240f)
 val md_theme_dark_secondaryContainer = Color(0xFF1a1a25)

@@ -196,9 +196,8 @@ private fun VideoControls(
     player: Player?,
     modifier: Modifier = Modifier,
 ) {
-    // the same colours the pager's button bar uses over this background: onPrimaryContainer is all
-    // but the background itself in the dark theme, so the bar's own icons use onSurface, and primary
-    // marks what is active - here play, which matches the slider beside it
+    // the same colours the pager's button bar uses over this background: onSurface for the icons,
+    // and primary to mark what is active - here play, which matches the slider beside it
     val contentColor = MaterialTheme.colorScheme.onSurface
     val activeColor = MaterialTheme.colorScheme.primary
 

@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 
-/** How tall the button bar along the bottom is, for content that has to sit clear of it. */
-val ItemPagerBottomBarHeight = 48.dp
+/**
+ * How far up from the bottom the floating button bar reaches, for content that has to sit clear of
+ * it.
+ */
+val ItemPagerBottomBarHeight = FloatingToolbarDefaults.ContainerSize + FloatingToolbarDefaults.ScreenOffset
 
 @Composable
 fun ItemPagerScaffold(
@@ -42,12 +45,12 @@ fun ItemPagerScaffold(
             topRightContent()
         }
 
-        Row(
+        // floats over the content rather than taking a strip of the screen, so it is only as wide
+        // as its buttons and the item shows around it
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .height(ItemPagerBottomBarHeight)
-                .fillMaxWidth()
-                .background(color = bgColor),
+                .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
         ) {
             bottomBarContent()
         }
