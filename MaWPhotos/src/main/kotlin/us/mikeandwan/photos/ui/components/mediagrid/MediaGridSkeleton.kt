@@ -1,6 +1,5 @@
 package us.mikeandwan.photos.ui.components.mediagrid
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import us.mikeandwan.photos.ui.components.loading.rememberShimmerBrush
+import us.mikeandwan.photos.ui.components.loading.rememberShimmer
+import us.mikeandwan.photos.ui.components.loading.shimmer
 
 // enough to cover the tallest screen - the grid only composes what is actually visible
 private const val PLACEHOLDER_COUNT = 30
@@ -23,7 +23,7 @@ private const val PLACEHOLDER_COUNT = 30
  */
 @Composable
 fun MediaGridSkeleton(modifier: Modifier = Modifier) {
-    val brush = rememberShimmerBrush()
+    val shimmer = rememberShimmer()
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = MEDIA_GRID_ITEM_SIZE),
@@ -37,7 +37,7 @@ fun MediaGridSkeleton(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .height(MEDIA_GRID_ITEM_SIZE)
                     .fillMaxWidth()
-                    .background(brush),
+                    .shimmer(shimmer),
             )
         }
     }

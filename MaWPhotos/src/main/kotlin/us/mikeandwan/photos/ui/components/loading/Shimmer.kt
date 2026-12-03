@@ -8,22 +8,38 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 
 private const val SWEEP_DURATION_MILLIS = 1400
 private const val SWEEP_WIDTH = 500f
 
 /**
- * A brush that sweeps a highlight across whatever it fills, used by the loading placeholders so a
- * screen that is still fetching looks like the content it is about to show rather than a spinner.
+ * The sweep shared by every placeholder on a loading screen, so they all move together.
+ *
+ * The position is held as a [State] and only read by [shimmer] while drawing.  Reading it while
+ * composing - which is what handing a finished brush to `background` does - recomposes the whole
+ * skeleton, lazy grid and all, on every frame of the animation.  Read at draw time, a frame only
+ * redraws.
  */
+@Stable
+class Shimmer internal constructor(
+    internal val offset: State<Float>,
+    internal val base: Color,
+    internal val highlight: Color,
+)
+
 @Composable
-fun rememberShimmerBrush(): Brush {
+fun rememberShimmer(): Shimmer {
     val transition = rememberInfiniteTransition(label = "shimmer")
 
-    val offset by transition.animateFloat(
+    val offset = transition.animateFloat(
         initialValue = -SWEEP_WIDTH,
         targetValue = SWEEP_WIDTH * 2,
         animationSpec = infiniteRepeatable(
@@ -36,9 +52,22 @@ fun rememberShimmerBrush(): Brush {
     val base = MaterialTheme.colorScheme.surfaceVariant
     val highlight = MaterialTheme.colorScheme.inverseOnSurface
 
-    return Brush.linearGradient(
-        colors = listOf(base, highlight, base),
-        start = Offset(offset, 0f),
-        end = Offset(offset + SWEEP_WIDTH, 0f),
-    )
+    return remember(offset, base, highlight) { Shimmer(offset, base, highlight) }
 }
+
+/**
+ * Fills the element with a highlight sweeping across it, so a screen that is still fetching looks
+ * like the content it is about to show rather than a spinner.
+ */
+fun Modifier.shimmer(shimmer: Shimmer): Modifier =
+    drawBehind {
+        val offset = shimmer.offset.value
+
+        drawRect(
+            Brush.linearGradient(
+                colors = listOf(shimmer.base, shimmer.highlight, shimmer.base),
+                start = Offset(offset, 0f),
+                end = Offset(offset + SWEEP_WIDTH, 0f),
+            ),
+        )
+    }

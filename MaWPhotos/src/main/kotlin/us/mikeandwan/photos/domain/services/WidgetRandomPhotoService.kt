@@ -12,6 +12,7 @@ import coil3.request.SuccessResult
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
 import us.mikeandwan.photos.domain.CategoryRepository
@@ -32,7 +33,14 @@ class WidgetRandomPhotoService
         private val imageLoader: ImageLoader,
         private val errorRepository: ErrorRepository,
     ) {
-        suspend fun fetchAndRefreshAllWidgets(context: Context) {
+        /**
+         * Puts a new random photo on every widget on the home screen.
+         *
+         * Answers whether that went through - with no widgets placed there is nothing to do, which
+         * counts - so a scheduled refresh that failed can be tried again rather than leaving the
+         * widgets on their old photo until the next one comes round.
+         */
+        suspend fun fetchAndRefreshAllWidgets(context: Context): Boolean =
             try {
                 val manager = GlanceAppWidgetManager(context)
                 val glanceIds = manager.getGlanceIds(RandomPhotoWidget::class.java)
@@ -41,22 +49,29 @@ class WidgetRandomPhotoService
 
                 if (glanceIds.isEmpty()) {
                     errorRepository.logError("WidgetRandomPhotoService: No widgets found to refresh")
-                    return
-                }
+                    true
+                } else {
+                    val photoData = fetchRandomPhoto(context)
 
-                val photoData = fetchRandomPhoto(context)
-                if (photoData == null) {
-                    errorRepository.logError("WidgetRandomPhotoService: Failed to fetch random photo for refresh all")
-                    return
+                    if (photoData == null) {
+                        errorRepository.logError(
+                            "WidgetRandomPhotoService: Failed to fetch random photo for refresh all",
+                        )
+                        false
+                    } else {
+                        glanceIds.forEach { glanceId ->
+                            updateWidgetState(context, glanceId, photoData)
+                        }
+                        true
+                    }
                 }
-
-                glanceIds.forEach { glanceId ->
-                    updateWidgetState(context, glanceId, photoData)
-                }
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (e: Exception) {
                 errorRepository.logError("WidgetRandomPhotoService: Exception in fetchAndRefreshAllWidgets", e)
+                false
             }
-        }
 
         suspend fun fetchAndRefreshWidget(
             context: Context,
@@ -74,6 +89,9 @@ class WidgetRandomPhotoService
                 }
 
                 updateWidgetState(context, glanceId, photoData)
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (e: Exception) {
                 errorRepository.logError(
                     "WidgetRandomPhotoService: Exception in fetchAndRefreshWidget for $glanceId",
@@ -96,6 +114,9 @@ class WidgetRandomPhotoService
                     }
                     RandomPhotoWidget().update(context, glanceId)
                 }
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (e: Exception) {
                 errorRepository.logError("WidgetRandomPhotoService: Failed to update showInfo for widgets", e)
             }
@@ -119,6 +140,9 @@ class WidgetRandomPhotoService
                 RandomPhotoWidget().update(context, glanceId)
 
                 errorRepository.logInfo("completed widget update for $glanceId")
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (e: Exception) {
                 errorRepository.logError("WidgetRandomPhotoService: Failed to update widget state for $glanceId", e)
             }
@@ -208,6 +232,9 @@ class WidgetRandomPhotoService
                     errorRepository.logError("WidgetRandomPhotoService: Image loading failed for ${mediaFile.path}")
                     null
                 }
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (e: Exception) {
                 errorRepository.logError("WidgetRandomPhotoService: Exception during random photo fetch", e)
                 null

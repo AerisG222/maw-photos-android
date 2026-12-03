@@ -2,6 +2,7 @@ package us.mikeandwan.photos.domain
 
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration.Companion.seconds
@@ -101,6 +102,9 @@ class ErrorRepository
                         ),
                     )
                     developerLogDao.pruneOldLogs()
+                } catch (e: CancellationException) {
+                    // a cancelled caller has to stop, not carry on as though this had merely failed
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to write error log to database")
                 }
@@ -119,6 +123,9 @@ class ErrorRepository
                         ),
                     )
                     developerLogDao.pruneOldLogs()
+                } catch (e: CancellationException) {
+                    // a cancelled caller has to stop, not carry on as though this had merely failed
+                    throw e
                 } catch (e: Exception) {
                     Timber.e(e, "Failed to write info log to database")
                 }

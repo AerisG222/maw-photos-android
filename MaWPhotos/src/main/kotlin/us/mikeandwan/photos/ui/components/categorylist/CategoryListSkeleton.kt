@@ -1,6 +1,5 @@
 package us.mikeandwan.photos.ui.components.categorylist
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import us.mikeandwan.photos.ui.components.loading.rememberShimmerBrush
+import us.mikeandwan.photos.ui.components.loading.rememberShimmer
+import us.mikeandwan.photos.ui.components.loading.shimmer
 
 private const val PLACEHOLDER_COUNT = 12
 private const val NAME_WIDTH_FRACTION = 0.6f
@@ -28,7 +28,7 @@ private const val NAME_WIDTH_FRACTION = 0.6f
  */
 @Composable
 fun CategoryListSkeleton(modifier: Modifier = Modifier) {
-    val brush = rememberShimmerBrush()
+    val shimmer = rememberShimmer()
 
     LazyColumn(
         userScrollEnabled = false,
@@ -44,7 +44,7 @@ fun CategoryListSkeleton(modifier: Modifier = Modifier) {
                 Box(
                     modifier = Modifier
                         .size(60.dp)
-                        .background(brush),
+                        .shimmer(shimmer),
                 )
 
                 Column(
@@ -57,7 +57,7 @@ fun CategoryListSkeleton(modifier: Modifier = Modifier) {
                             .fillMaxWidth(NAME_WIDTH_FRACTION)
                             .height(16.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(brush),
+                            .shimmer(shimmer),
                     )
                 }
             }

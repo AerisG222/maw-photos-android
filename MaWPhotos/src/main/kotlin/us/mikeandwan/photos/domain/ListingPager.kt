@@ -26,7 +26,8 @@ internal class ListingPager<TApi, TDomain>(
     private val apiErrorHandler: ApiErrorHandler,
     private val errorMessage: String,
     private val idOf: (TDomain) -> Uuid,
-    private val toDomain: (TApi) -> TDomain,
+    // null leaves an item out - one this build cannot show - rather than losing the page around it
+    private val toDomain: (TApi) -> TDomain?,
 ) {
     private val _items = MutableStateFlow<List<TDomain>>(emptyList())
     val items = _items.asStateFlow()
@@ -153,7 +154,7 @@ internal class ListingPager<TApi, TDomain>(
     }
 
     private fun handleResults(results: SearchResults<TApi>): ExternalCallStatus<List<TDomain>> {
-        val page = results.results.map(toDomain)
+        val page = results.results.mapNotNull(toDomain)
 
         // pages are cut by the server, so whether one repeats a row from the last depends on its
         // ordering holding from one request to the next - and a listing keyed by id crashes on a

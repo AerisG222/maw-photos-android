@@ -3,6 +3,7 @@ package us.mikeandwan.photos.authorization
 import com.auth0.android.authentication.AuthenticationAPIClient
 import com.auth0.android.authentication.AuthenticationException
 import com.auth0.android.authentication.storage.Storage
+import kotlin.coroutines.cancellation.CancellationException
 import timber.log.Timber
 
 /**
@@ -62,6 +63,9 @@ class LegacyCredentialPurge(
 
                 true
             }
+        } catch (e: CancellationException) {
+            // a cancelled caller has to stop, not carry on as though this had merely failed
+            throw e
         } catch (t: Throwable) {
             Timber.e(t, "Unexpected failure revoking the legacy refresh token; will retry")
 

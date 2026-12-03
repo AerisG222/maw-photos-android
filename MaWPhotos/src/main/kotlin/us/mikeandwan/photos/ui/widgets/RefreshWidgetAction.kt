@@ -8,6 +8,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlin.coroutines.cancellation.CancellationException
 import us.mikeandwan.photos.domain.ErrorRepository
 import us.mikeandwan.photos.domain.services.WidgetRandomPhotoService
 
@@ -37,6 +38,9 @@ class RefreshWidgetAction : ActionCallback {
         try {
             errorRepository.logInfo("RefreshWidgetAction called with glanceId: $glanceId and params: $parameters")
             service.fetchAndRefreshWidget(context, glanceId)
+        } catch (e: CancellationException) {
+            // a cancelled caller has to stop, not carry on as though this had merely failed
+            throw e
         } catch (e: Exception) {
             errorRepository.logError("RefreshWidgetAction: Exception in onAction for $glanceId", e)
         }

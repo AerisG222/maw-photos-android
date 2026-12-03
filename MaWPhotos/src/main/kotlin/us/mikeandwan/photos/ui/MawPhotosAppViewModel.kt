@@ -19,6 +19,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -293,6 +294,9 @@ class MawPhotosAppViewModel
                             categoryRepository.loadCategories(targetYear).collect { /* no-op */ }
                         }
                     }
+                } catch (e: CancellationException) {
+                    // a cancelled caller has to stop, not carry on as though this had merely failed
+                    throw e
                 } catch (e: Exception) {
                     errorRepository.logError(
                         "MawPhotosAppViewModel: Error loading scales/years/categories after auth",

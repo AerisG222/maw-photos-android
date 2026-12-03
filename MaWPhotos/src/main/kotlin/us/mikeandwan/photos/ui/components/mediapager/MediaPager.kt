@@ -86,6 +86,10 @@ fun MediaPager(
 
     HorizontalPager(
         state = pagerState,
+        // keyed by the item rather than its position, so what a page remembers - its zoom, the
+        // size of its image, the key of its preview - stays with the photo if the list changes
+        // under the pager instead of being handed to whatever lands at the same index
+        key = { index -> media[index].id },
         contentPadding = PaddingValues(0.dp),
         userScrollEnabled = true,
         modifier = modifier.fillMaxSize(),

@@ -4,12 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -84,7 +82,7 @@ class NavigationState(
 fun NavigationState.toEntries(
     entryProvider: (NavKey) -> NavEntry<NavKey>,
     topBars: EntryTopBars,
-): SnapshotStateList<NavEntry<NavKey>> {
+): List<NavEntry<NavKey>> {
     // Every stack is decorated, not just the ones on screen.  That is what lets an area the user
     // has navigated away from keep what it had: its entries stay listed by its own
     // rememberDecoratedNavEntries, so leaving composition is not mistaken for being popped, and
@@ -117,16 +115,24 @@ fun NavigationState.toEntries(
         }
     }
 
-    // Use a stable remembered list so NavDisplay doesn't see a new object on every recomposition.
-    // A new object each time would cause NavDisplay to recompose its entire content on any state
-    // change in MawPhotosApp, creating a recomposition cascade that starves the event queue.
-    val result = remember { mutableStateListOf<NavEntry<NavKey>>() }
+    // Hand NavDisplay the same list object until the entries in it actually change.  A new object
+    // each time would make NavDisplay recompose its entire content on any state change in
+    // MawPhotosApp, creating a recomposition cascade that starves the event queue.
+    //
+    // The last list is held in a plain holder rather than in snapshot state: writing state while
+    // composing is a backwards write, which invalidates the composition that just read it and
+    // costs a second pass every time the stack changes.
+    val last = remember { EntriesHolder() }
     val newEntries = stacksInUse.flatMap { decoratedEntries[it] ?: emptyList() }
+    val previous = last.entries
 
-    if (result.size != newEntries.size || result.indices.any { result[it] !== newEntries[it] }) {
-        result.clear()
-        result.addAll(newEntries)
+    if (previous.size != newEntries.size || previous.indices.any { previous[it] !== newEntries[it] }) {
+        last.entries = newEntries
     }
 
-    return result
+    return last.entries
+}
+
+private class EntriesHolder {
+    var entries: List<NavEntry<NavKey>> = emptyList()
 }

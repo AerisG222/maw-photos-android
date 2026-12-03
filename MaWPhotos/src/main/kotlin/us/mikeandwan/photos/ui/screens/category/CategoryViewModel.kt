@@ -23,7 +23,6 @@ data class CategoryUiState(
     val category: Category? = null,
     val gridItems: List<MediaGridItem<Media>> = emptyList(),
     val isLoading: Boolean = true,
-    val isError: Boolean = false,
     val filters: MediaFilters = MediaFilters(),
 )
 
@@ -47,18 +46,10 @@ class CategoryViewModel
                 gridItemsFlow,
                 filters,
             ) { category, gridItems, filters ->
-                var isError = false
-                var isLoading = true
-
-                if (category != null) {
-                    isLoading = false
-                }
-
                 CategoryUiState(
                     category = category,
                     gridItems = gridItems,
-                    isLoading = isLoading,
-                    isError = isError,
+                    isLoading = category == null,
                     filters = filters,
                 )
             }.stateIn(viewModelScope, WhileSubscribed(5000), CategoryUiState())

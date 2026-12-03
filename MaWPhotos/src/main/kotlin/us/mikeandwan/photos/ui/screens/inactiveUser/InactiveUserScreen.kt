@@ -2,6 +2,7 @@ package us.mikeandwan.photos.ui.screens.inactiveUser
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,12 +21,12 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import us.mikeandwan.photos.R
 
 @Composable
@@ -45,8 +46,8 @@ fun InactiveUserScreen(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         item {
-            AsyncImage(
-                model = R.drawable.banner,
+            Image(
+                painter = painterResource(R.drawable.banner),
                 contentDescription = "MaW Photos Banner",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -124,8 +125,8 @@ fun InactiveUserScreen(
                     ),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                 ) {
-                    AsyncImage(
-                        model = R.drawable.ic_logout,
+                    Image(
+                        painter = painterResource(R.drawable.ic_logout),
                         contentDescription = stringResource(id = R.string.fragment_settings_log_out),
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                         modifier = Modifier

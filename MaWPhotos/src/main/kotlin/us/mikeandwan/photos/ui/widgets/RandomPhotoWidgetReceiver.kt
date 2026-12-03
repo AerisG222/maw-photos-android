@@ -7,6 +7,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import us.mikeandwan.photos.domain.ErrorRepository
@@ -45,6 +46,9 @@ class RandomPhotoWidgetReceiver : GlanceAppWidgetReceiver() {
         scope.launch {
             try {
                 service.fetchAndRefreshAllWidgets(context)
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (e: Exception) {
                 errorRepository.logError("RandomPhotoWidgetReceiver: Exception in onUpdate scope", e)
             }

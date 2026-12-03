@@ -1,5 +1,6 @@
 package us.mikeandwan.photos.ui.screens.login
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,13 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import us.mikeandwan.photos.R
 import us.mikeandwan.photos.ui.components.logo.Logo
 
@@ -46,8 +47,8 @@ fun LoginScreen(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         item {
-            AsyncImage(
-                model = R.drawable.banner,
+            Image(
+                painter = painterResource(R.drawable.banner),
                 contentDescription = "MaW Photos Banner",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -100,8 +101,8 @@ fun LoginScreen(
                 Button(
                     onClick = onLogin,
                 ) {
-                    AsyncImage(
-                        model = R.drawable.ic_login,
+                    Image(
+                        painter = painterResource(R.drawable.ic_login),
                         contentDescription = stringResource(
                             id = R.string.activity_login_login_button_text,
                         ),

@@ -45,7 +45,7 @@ class RandomMediaRepository
 
                 emit(
                     apiErrorHandler.toCallStatus(api.getRandomMedia(count), ERR_MSG_FETCH) { media ->
-                        media.map {
+                        media.mapNotNull {
                             it.toDomainMedia()
                         }
                     },

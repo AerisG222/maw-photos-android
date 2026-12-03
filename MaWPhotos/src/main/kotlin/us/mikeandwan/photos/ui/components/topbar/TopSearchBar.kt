@@ -1,5 +1,6 @@
 package us.mikeandwan.photos.ui.components.topbar
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import us.mikeandwan.photos.R
 
 /**
@@ -95,8 +95,8 @@ fun TopSearchBar(
                         modifier = Modifier.size(32.dp),
                         onClick = { search(searchTerm.text.toString()) },
                     ) {
-                        AsyncImage(
-                            model = R.drawable.ic_search,
+                        Image(
+                            painter = painterResource(R.drawable.ic_search),
                             contentDescription = stringResource(R.string.search_icon_description),
                             alignment = Alignment.Center,
                             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),

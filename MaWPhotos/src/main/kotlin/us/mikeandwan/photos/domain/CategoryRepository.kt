@@ -125,7 +125,7 @@ class CategoryRepository
                     api.getMediaForCategory(categoryId),
                     ERR_MSG_LOAD_MEDIA,
                 ) { result ->
-                    val media = result.map { it.toDomainMedia() }
+                    val media = result.mapNotNull { it.toDomainMedia() }
 
                     if (media.isNotEmpty()) {
                         cachedCategoryMedia.put(categoryId, media)

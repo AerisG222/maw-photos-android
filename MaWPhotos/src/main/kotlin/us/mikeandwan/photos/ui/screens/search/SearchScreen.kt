@@ -1,5 +1,6 @@
 package us.mikeandwan.photos.ui.screens.search
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,11 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.datetime.TimeZone
@@ -84,8 +85,8 @@ fun SearchScreen(
 
 @Composable
 private fun NoResults() {
-    AsyncImage(
-        model = R.drawable.ic_search,
+    Image(
+        painter = painterResource(R.drawable.ic_search),
         contentDescription = stringResource(id = R.string.search_icon_description),
         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
         modifier = Modifier

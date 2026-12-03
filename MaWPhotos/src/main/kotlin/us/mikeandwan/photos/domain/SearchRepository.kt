@@ -3,6 +3,7 @@ package us.mikeandwan.photos.domain
 import java.util.Calendar
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -161,6 +162,9 @@ class SearchRepository
                 val earliestDateToRemove = searchHistoryDao.getEarliestDateToRemove(historyToKeep)
 
                 searchHistoryDao.removeOldHistory(earliestDateToRemove)
+            } catch (e: CancellationException) {
+                // a cancelled caller has to stop, not carry on as though this had merely failed
+                throw e
             } catch (t: Throwable) {
                 Timber.e(t, "Error trying to clean up search history")
             }

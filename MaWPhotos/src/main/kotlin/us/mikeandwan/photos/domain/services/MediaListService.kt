@@ -138,23 +138,21 @@ data class MediaListState(
             emptyList()
         }
 
-    val activeIndex: Int
-        get() = media.indexOfFirst { it.id == activeId }
+    // worked out once per state rather than on every read: each of these is otherwise a walk of the
+    // whole list, a paged feed's list only grows, and the pager and its bars read them repeatedly
+    // for every state the service emits.  declared in the body, so they are not part of equality.
+    val activeIndex: Int = media.indexOfFirst { it.id == activeId }
 
-    val activeMedia: Media?
-        get() = media.firstOrNull { it.id == activeId }
+    val activeMedia: Media? = media.getOrNull(activeIndex)
 
     // the category is not part of this: it names the screen, and the pager can draw the photo
     // perfectly well before its title arrives.  waiting on it turned any category that failed to
     // load into a permanent spinner over media that was already in hand.
-    val isLoading: Boolean
-        get() = media.isEmpty() || activeId == Uuid.NIL || activeMedia == null
+    val isLoading: Boolean = media.isEmpty() || activeId == Uuid.NIL || activeMedia == null
 
-    val hasPrevious: Boolean
-        get() = activeIndex > 0
+    val hasPrevious: Boolean = activeIndex > 0
 
-    val hasNext: Boolean
-        get() = activeIndex >= 0 && activeIndex < media.size - 1
+    val hasNext: Boolean = activeIndex >= 0 && activeIndex < media.size - 1
 }
 
 @ViewModelScoped

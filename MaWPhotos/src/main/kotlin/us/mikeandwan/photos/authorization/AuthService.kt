@@ -8,6 +8,7 @@ import com.auth0.android.authentication.storage.BaseCredentialsManager
 import com.auth0.android.authentication.storage.CredentialsManagerException
 import com.auth0.android.provider.WebAuthProvider
 import com.auth0.android.result.Credentials
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
@@ -155,6 +156,9 @@ class AuthService(
     private suspend fun readGrantedScopes(fetch: suspend () -> Credentials): Set<String>? =
         try {
             decodeGrantedScopes(fetch().accessToken)
+        } catch (e: CancellationException) {
+            // a cancelled caller has to stop, not carry on as though this had merely failed
+            throw e
         } catch (t: Throwable) {
             // an unreachable API or a failed renewal says nothing about what was granted, so this
             // stays unknown rather than becoming a denial the UI would ask the user to fix

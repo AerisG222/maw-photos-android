@@ -38,23 +38,29 @@ fun DbCategoryDetail.toDomainCategory(): Category =
         effectiveDate = category.effectiveDate,
         modified = category.modified,
         isFavorite = category.isFavorite,
-        teaser = mediaFiles.map { it.toDomainMediaFile() },
-        mediaTypes = category.mediaTypes.map { getMediaType(it) },
+        teaser = mediaFiles.mapNotNull { it.toDomainMediaFile() },
+        mediaTypes = category.mediaTypes.mapNotNull { getMediaType(it) },
     )
 
-fun DbMediaFileAndScale.toDomainMediaFile(): MediaFile =
-    MediaFile(
-        scale = scale.toDomainScale(),
-        type = getMediaFileType(mediaFile.type),
-        path = mediaFile.path,
-    )
+// null for a type this build does not know, the same as every other mapping below
+fun DbMediaFileAndScale.toDomainMediaFile(): MediaFile? =
+    getMediaFileType(mediaFile.type)?.let { type ->
+        MediaFile(
+            scale = scale.toDomainScale(),
+            type = type,
+            path = mediaFile.path,
+        )
+    }
 
-private fun getMediaFileType(type: String): MediaFileType =
+// the server can learn a new kind of file before this app does.  an unknown one is left out rather
+// than thrown on: throwing inside a listing's mapping loses the whole page, every item the app
+// could have shown along with the one it could not.
+private fun getMediaFileType(type: String): MediaFileType? =
     when (type) {
         "photo" -> MediaFileType.Photo
         "video" -> MediaFileType.Video
         "video-poster" -> MediaFileType.VideoPoster
-        else -> throw IllegalArgumentException("Unknown media file type: $type")
+        else -> null
     }
 
 fun DbScale.toDomainScale(): Scale =
@@ -73,34 +79,39 @@ fun ApiCategory.toDomainCategory(): Category =
         effectiveDate = effectiveDate,
         modified = modified,
         isFavorite = isFavorite,
-        teaser = teaser.files.map { it.toDomainMediaFile() },
-        mediaTypes = mediaTypes.map { getMediaType(it) },
+        teaser = teaser.files.mapNotNull { it.toDomainMediaFile() },
+        mediaTypes = mediaTypes.mapNotNull { getMediaType(it) },
         mediaCount = mediaCount,
     )
 
-fun ApiMedia.toDomainMedia(): Media =
-    Media(
-        id = id,
-        categoryId = categoryId,
-        type = getMediaType(type),
-        isFavorite = isFavorite,
-        files = files.map { it.toDomainMediaFile() },
-    )
+// null for media of a type this build cannot show - see getMediaFileType
+fun ApiMedia.toDomainMedia(): Media? =
+    getMediaType(type)?.let { mediaType ->
+        Media(
+            id = id,
+            categoryId = categoryId,
+            type = mediaType,
+            isFavorite = isFavorite,
+            files = files.mapNotNull { it.toDomainMediaFile() },
+        )
+    }
 
 // todo: we fake this here as we really only use the code - we try to reduce payload size by excluding scale info,
 // but very inconvenient to have to query our db for this and trying not to settle for a static lookup...
-fun ApiMediaFile.toDomainMediaFile(): MediaFile =
-    MediaFile(
-        scale = Scale(scale, 0, 0, false),
-        type = getMediaFileType(type),
-        path = path,
-    )
+fun ApiMediaFile.toDomainMediaFile(): MediaFile? =
+    getMediaFileType(type)?.let { fileType ->
+        MediaFile(
+            scale = Scale(scale, 0, 0, false),
+            type = fileType,
+            path = path,
+        )
+    }
 
-private fun getMediaType(type: String): MediaType =
+private fun getMediaType(type: String): MediaType? =
     when (type) {
         "photo" -> MediaType.Photo
         "video" -> MediaType.Video
-        else -> throw IllegalArgumentException("Unknown media type: $type")
+        else -> null
     }
 
 fun ApiPerson.toDomainPerson(): Person =
