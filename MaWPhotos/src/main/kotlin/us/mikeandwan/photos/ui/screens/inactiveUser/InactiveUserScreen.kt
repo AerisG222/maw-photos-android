@@ -125,9 +125,10 @@ fun InactiveUserScreen(
                     ),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                 ) {
+                    // decorative: the label beside it says the same, and would be read twice
                     Image(
                         painter = painterResource(R.drawable.ic_logout),
-                        contentDescription = stringResource(id = R.string.fragment_settings_log_out),
+                        contentDescription = null,
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .padding(4.dp, 4.dp, 12.dp, 4.dp)

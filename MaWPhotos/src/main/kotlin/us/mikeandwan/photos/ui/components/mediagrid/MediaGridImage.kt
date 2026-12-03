@@ -24,11 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import us.mikeandwan.photos.R
 import us.mikeandwan.photos.domain.models.MediaType
-import us.mikeandwan.photos.ui.components.favorite.FavoriteIcon
+import us.mikeandwan.photos.ui.components.favorite.FavoriteToggle
 
 private const val PRESSED_SCALE = 0.94f
 
@@ -49,7 +46,6 @@ fun <T> MediaGridImage(
     modifier: Modifier = Modifier,
     onToggleFavorite: ((MediaGridItem<T>) -> Unit)? = null,
 ) {
-    val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -96,9 +92,7 @@ fun <T> MediaGridImage(
             if (item.mediaTypes.contains(MediaType.Video)) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_round_play_circle),
-                    contentDescription = stringResource(
-                        id = R.string.li_category_thumbnail_description,
-                    ),
+                    contentDescription = stringResource(id = R.string.media_type_video_description),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(4.dp, 4.dp, 0.dp, 4.dp)
@@ -109,9 +103,7 @@ fun <T> MediaGridImage(
             if (item.mediaTypes.contains(MediaType.Photo)) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_round_camera),
-                    contentDescription = stringResource(
-                        id = R.string.li_category_thumbnail_description,
-                    ),
+                    contentDescription = stringResource(id = R.string.media_type_photo_description),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .padding(4.dp, 4.dp, 0.dp, 4.dp)
@@ -139,33 +131,11 @@ fun <T> MediaGridImage(
         }
 
         if (onToggleFavorite != null) {
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(2.dp)
-                    .clip(CircleShape)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                        shape = CircleShape,
-                    ).clickable {
-                        haptics.performHapticFeedback(
-                            if (item.isFavorite) {
-                                HapticFeedbackType.ToggleOff
-                            } else {
-                                HapticFeedbackType.ToggleOn
-                            },
-                        )
-                        onToggleFavorite(item)
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FavoriteIcon(
-                    isFavorite = item.isFavorite,
-                    modifier = Modifier
-                        .padding(6.dp)
-                        .size(16.dp),
-                )
-            }
+            FavoriteToggle(
+                isFavorite = item.isFavorite,
+                onToggle = { onToggleFavorite(item) },
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
         }
     }
 }

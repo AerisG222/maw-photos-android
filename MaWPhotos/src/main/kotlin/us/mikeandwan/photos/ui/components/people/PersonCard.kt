@@ -25,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -37,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.uuid.Uuid
 import us.mikeandwan.photos.R
 import us.mikeandwan.photos.domain.models.Person
-import us.mikeandwan.photos.ui.components.favorite.FavoriteIcon
+import us.mikeandwan.photos.ui.components.favorite.FavoriteToggle
 
 private const val PRESSED_SCALE = 0.94f
 
@@ -72,7 +70,6 @@ fun PersonCard(
     selectable: Boolean = false,
     selected: Boolean = false,
 ) {
-    val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
@@ -116,33 +113,11 @@ fun PersonCard(
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(2.dp)
-                    .clip(CircleShape)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                        shape = CircleShape,
-                    ).clickable {
-                        haptics.performHapticFeedback(
-                            if (person.isFavorite) {
-                                HapticFeedbackType.ToggleOff
-                            } else {
-                                HapticFeedbackType.ToggleOn
-                            },
-                        )
-                        onToggleFavorite(person)
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                FavoriteIcon(
-                    isFavorite = person.isFavorite,
-                    modifier = Modifier
-                        .padding(6.dp)
-                        .size(16.dp),
-                )
-            }
+            FavoriteToggle(
+                isFavorite = person.isFavorite,
+                onToggle = { onToggleFavorite(person) },
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
 
             if (showMediaCount) {
                 Text(

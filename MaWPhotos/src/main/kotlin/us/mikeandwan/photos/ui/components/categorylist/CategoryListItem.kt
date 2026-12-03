@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +59,8 @@ fun CategoryListItem(
     ) {
         AsyncImage(
             model = category.findTeaserImage(largerSize = false).path,
-            contentDescription = category.name,
+            // the name is read from the text beside it, so the teaser only speaks up when that is hidden
+            contentDescription = if (showName) null else category.name,
             placeholder = painterResource(id = R.drawable.ic_placeholder),
             error = painterResource(id = R.drawable.ic_broken_image),
             contentScale = ContentScale.Crop,
@@ -69,9 +70,15 @@ fun CategoryListItem(
                 .padding(2.dp),
         )
 
+        // both icons are always drawn so the rows line up, but one dimmed for a type the category
+        // does not have says nothing, so only the types it does have are read out
         Icon(
             painter = painterResource(id = R.drawable.ic_round_camera),
-            contentDescription = stringResource(id = R.string.li_category_thumbnail_description),
+            contentDescription = if (category.mediaTypes.contains(MediaType.Photo)) {
+                stringResource(id = R.string.media_type_photo_description)
+            } else {
+                null
+            },
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .padding(start = 2.dp, end = 4.dp)
@@ -81,7 +88,11 @@ fun CategoryListItem(
 
         Icon(
             painter = painterResource(id = R.drawable.ic_round_play_circle),
-            contentDescription = stringResource(id = R.string.li_category_thumbnail_description),
+            contentDescription = if (category.mediaTypes.contains(MediaType.Video)) {
+                stringResource(id = R.string.media_type_video_description)
+            } else {
+                null
+            },
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .padding(end = 4.dp)
@@ -125,8 +136,10 @@ fun CategoryListItem(
         }
 
         if (onToggleFavorite != null) {
-            IconButton(
-                onClick = {
+            // a toggle rather than a plain button, so it is announced with whether it is on
+            IconToggleButton(
+                checked = category.isFavorite,
+                onCheckedChange = {
                     haptics.performHapticFeedback(
                         if (category.isFavorite) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
                     )

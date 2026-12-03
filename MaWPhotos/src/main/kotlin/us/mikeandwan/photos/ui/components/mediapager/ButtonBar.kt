@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -35,6 +37,10 @@ fun ButtonBar(
     modifier: Modifier = Modifier,
 ) {
     val color = MaterialTheme.colorScheme.onSurface
+    val toggleColors = IconButtonDefaults.iconToggleButtonColors(
+        contentColor = color,
+        checkedContentColor = color,
+    )
     val slideshowIcon = remember(isSlideshowPlaying) {
         when {
             isSlideshowPlaying -> R.drawable.ic_stop
@@ -75,30 +81,37 @@ fun ButtonBar(
             }
 
             if (canHighlightFaces) {
-                IconButton(onClick = onToggleFaceHighlights) {
+                // lit while the boxes are being drawn, the same way the media feed marks its own
+                // filters as on
+                IconToggleButton(
+                    checked = showFaceHighlights,
+                    onCheckedChange = { onToggleFaceHighlights() },
+                    colors = IconButtonDefaults.iconToggleButtonColors(
+                        contentColor = color,
+                        checkedContentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_face),
                         contentDescription = stringResource(
                             id = R.string.toggle_face_highlights_icon_description,
                         ),
-                        // lit while the boxes are being drawn, the same way the media feed marks its
-                        // own filters as on
-                        tint = if (showFaceHighlights) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            color
-                        },
                     )
                 }
             }
 
-            IconButton(onClick = onToggleSlideshow) {
+            // toggles rather than plain buttons, so they are announced with whether they are on -
+            // the icon swap alone only shows it.  the color stays put; the icon already changes.
+            IconToggleButton(
+                checked = isSlideshowPlaying,
+                onCheckedChange = { onToggleSlideshow() },
+                colors = toggleColors,
+            ) {
                 Icon(
                     painter = painterResource(id = slideshowIcon),
                     contentDescription = stringResource(
                         id = R.string.toggle_slideshow_icon_description,
                     ),
-                    tint = color,
                 )
             }
 
@@ -115,13 +128,16 @@ fun ButtonBar(
 
         // outside the block above: a video can be favourited just as a photo can, and the only
         // buttons that cannot are the ones that act on the pixels - rotation and the face overlay
-        IconButton(onClick = onToggleFavorite) {
+        IconToggleButton(
+            checked = isFavorite,
+            onCheckedChange = { onToggleFavorite() },
+            colors = toggleColors,
+        ) {
             Icon(
                 painter = painterResource(id = favoriteIcon),
                 contentDescription = stringResource(
                     id = R.string.toggle_favorite_icon_description,
                 ),
-                tint = color,
             )
         }
 

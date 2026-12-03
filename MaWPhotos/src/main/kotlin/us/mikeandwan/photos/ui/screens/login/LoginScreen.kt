@@ -101,11 +101,10 @@ fun LoginScreen(
                 Button(
                     onClick = onLogin,
                 ) {
+                    // decorative: the label beside it says the same, and would be read twice
                     Image(
                         painter = painterResource(R.drawable.ic_login),
-                        contentDescription = stringResource(
-                            id = R.string.activity_login_login_button_text,
-                        ),
+                        contentDescription = null,
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSecondary),
                         modifier = Modifier
                             .padding(4.dp, 4.dp, 12.dp, 4.dp)

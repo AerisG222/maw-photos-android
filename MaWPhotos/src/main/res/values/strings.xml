@@ -17,6 +17,8 @@
 
     <!-- category list item -->
     <string name="li_category_thumbnail_description">Thumbnail</string>
+    <string name="media_type_photo_description">Contains photos</string>
+    <string name="media_type_video_description">Contains videos</string>
 
     <!-- inactive user activity -->
     <string name="activity_inactive_user_recheck_status">Re-check Status</string>
@@ -58,10 +60,10 @@
     <!-- media -->
     <string name="rotate_left_icon_description">Rotate Left</string>
     <string name="rotate_right_icon_description">Rotate Right</string>
-    <string name="toggle_favorite_icon_description">Toggle Favorite</string>
-    <string name="toggle_slideshow_icon_description">Toggle Slideshow</string>
+    <string name="toggle_favorite_icon_description">Favorite</string>
+    <string name="toggle_slideshow_icon_description">Slideshow</string>
     <string name="share_photo_icon_description">Share Photo</string>
-    <string name="toggle_face_highlights_icon_description">Toggle Face Highlights</string>
+    <string name="toggle_face_highlights_icon_description">Face Highlights</string>
     <string name="view_media_details_icon_description">View Media Details</string>
     <!-- detail sheet tabs -->
     <string name="media_detail_comment_tab_description">Comments</string>

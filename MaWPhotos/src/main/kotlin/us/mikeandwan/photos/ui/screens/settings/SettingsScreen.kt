@@ -125,11 +125,10 @@ fun SettingsScreen(
                     ),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
                 ) {
+                    // decorative: the label beside it says the same, and would be read twice
                     Image(
                         painter = painterResource(R.drawable.ic_login),
-                        contentDescription = stringResource(
-                            id = R.string.settings_face_recognition_reauthorize,
-                        ),
+                        contentDescription = null,
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                         modifier = Modifier
                             .padding(4.dp, 4.dp, 12.dp, 4.dp)
@@ -361,9 +360,10 @@ fun SettingsScreen(
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
             ) {
+                // decorative: the label beside it says the same, and would be read twice
                 Image(
                     painter = painterResource(R.drawable.ic_broken_image),
-                    contentDescription = stringResource(id = R.string.clear_cache),
+                    contentDescription = null,
                     colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .padding(4.dp, 4.dp, 12.dp, 4.dp)
@@ -387,9 +387,10 @@ fun SettingsScreen(
                 ),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
             ) {
+                // decorative: the label beside it says the same, and would be read twice
                 Image(
                     painter = painterResource(R.drawable.ic_logout),
-                    contentDescription = stringResource(id = R.string.fragment_settings_log_out),
+                    contentDescription = null,
                     colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
                     modifier = Modifier
                         .padding(4.dp, 4.dp, 12.dp, 4.dp)
