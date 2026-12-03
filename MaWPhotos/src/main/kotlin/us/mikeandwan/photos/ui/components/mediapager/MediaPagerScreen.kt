@@ -17,11 +17,11 @@ import kotlin.uuid.Uuid
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.models.MediaType
 import us.mikeandwan.photos.ui.components.loading.Loading
+import us.mikeandwan.photos.ui.components.metadata.CommentState
 import us.mikeandwan.photos.ui.components.metadata.DetailBottomSheet
-import us.mikeandwan.photos.ui.components.metadata.rememberCommentState
-import us.mikeandwan.photos.ui.components.metadata.rememberExifState
-import us.mikeandwan.photos.ui.components.metadata.rememberWhereState
-import us.mikeandwan.photos.ui.components.metadata.rememberWhoState
+import us.mikeandwan.photos.ui.components.metadata.ExifState
+import us.mikeandwan.photos.ui.components.metadata.WhereState
+import us.mikeandwan.photos.ui.components.metadata.WhoState
 import us.mikeandwan.photos.ui.components.scaffolds.ItemPagerScaffold
 import us.mikeandwan.photos.ui.shared.shareMedia
 
@@ -53,24 +53,24 @@ fun MediaPagerScreen(
         onDispose { actions.leave() }
     }
 
-    val exifState = rememberExifState(
-        exif = uiState.exif,
+    val exifState = ExifState(
+        exifDisplay = uiState.exif,
         fetchExif = actions::fetchExif,
     )
 
-    val commentState = rememberCommentState(
+    val commentState = CommentState(
         comments = uiState.comments,
         fetchComments = actions::fetchComments,
         addComment = actions::addComment,
     )
 
-    val whoState = rememberWhoState(
+    val whoState = WhoState(
         faces = uiState.mediaFaces,
         fetchFaces = actions::fetchFaces,
         onSelectPerson = onSelectPerson,
     )
 
-    val whereState = rememberWhereState(
+    val whereState = WhereState(
         places = uiState.places,
         fetchPlaces = actions::fetchPlaces,
         onSelectPlace = onSelectPlace,

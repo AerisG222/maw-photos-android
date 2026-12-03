@@ -21,7 +21,7 @@ fun SearchListItem(
     ) {
         TextButton(
             onClick = { onTermSelected(term) },
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
                 text = term,

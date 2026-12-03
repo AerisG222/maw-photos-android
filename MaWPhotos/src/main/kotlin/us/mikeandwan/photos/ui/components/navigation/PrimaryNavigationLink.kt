@@ -17,7 +17,7 @@ fun PrimaryNavigationLink(
     descriptionStringId: Int,
     isActiveArea: Boolean,
     onNavigate: () -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
 ) {
     val color = when (isActiveArea) {
         true -> MaterialTheme.colorScheme.primary

@@ -110,7 +110,7 @@ fun TopSearchBar(
 
 @Preview
 @Composable
-fun SearchBarPreview() {
+private fun SearchBarPreview() {
     TopSearchBar(
         initialSearchTerm = "Search",
         onSearch = {},

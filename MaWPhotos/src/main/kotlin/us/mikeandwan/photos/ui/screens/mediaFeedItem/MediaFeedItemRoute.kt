@@ -56,6 +56,9 @@ fun EntryProviderScope<NavKey>.mediaFeedItem() {
     }
 }
 
+// the view model is handed over as the pager's MediaPagerActions - the interface it implements so
+// the pager can be previewed and tested without one - not as a view model to read state from
+@Suppress("ComposeViewModelForwarding")
 @Composable
 private fun MediaFeedItemRoute(
     subject: MediaFeedSubject,

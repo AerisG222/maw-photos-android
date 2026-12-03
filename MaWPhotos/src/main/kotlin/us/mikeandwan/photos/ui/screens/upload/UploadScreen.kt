@@ -31,28 +31,31 @@ fun UploadScreen(
         onSelectGridItem = { },
     )
 
+    // one root, showing either the queue or - when there is nothing in it - the share icon that says
+    // how things get here.  the two used to be drawn on top of each other, the icon showing through
+    // around a short queue.
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.fillMaxSize(),
     ) {
-        Image(
-            painter = painterResource(R.drawable.ic_share),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-            contentDescription = stringResource(id = R.string.share_photo_icon_description),
-            modifier = Modifier
-                .padding(40.dp)
-                .fillMaxSize(),
-        )
-    }
-
-    Box(modifier = modifier) {
-        MediaGrid(gridState, modifier = modifier)
+        if (uiState.filesToUpload.isEmpty()) {
+            Image(
+                painter = painterResource(R.drawable.ic_share),
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+                contentDescription = stringResource(id = R.string.share_photo_icon_description),
+                modifier = Modifier
+                    .padding(40.dp)
+                    .fillMaxSize(),
+            )
+        } else {
+            MediaGrid(gridState, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun UploadScreenEmptyPreview() {
+private fun UploadScreenEmptyPreview() {
     UploadScreen(
         uiState = UploadUiState(filesToUpload = emptyList(), isLoading = false),
     )

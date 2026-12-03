@@ -203,6 +203,10 @@ dependencies {
     testImplementation(libs.google.hilt.testing)
     testImplementation(libs.mockk)
     testImplementation(libs.jetbrains.coroutines.test)
+    testImplementation(libs.turbine)
+
+    // compose-specific checks (modifier usage, state hoisting, naming...) run as part of lint
+    lintChecks(libs.compose.lint.checks)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)

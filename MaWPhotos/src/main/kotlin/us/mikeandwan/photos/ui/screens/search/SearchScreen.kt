@@ -84,27 +84,31 @@ fun SearchScreen(
 }
 
 @Composable
-private fun NoResults() {
-    Image(
-        painter = painterResource(R.drawable.ic_search),
-        contentDescription = stringResource(id = R.string.search_icon_description),
-        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
-        modifier = Modifier
-            .padding(40.dp)
-            .fillMaxSize(),
-    )
-
-    Row(
-        horizontalArrangement = Arrangement.Center,
-        modifier = Modifier
-            .padding(16.dp)
-            .fillMaxWidth(),
-    ) {
-        Text(
-            text = stringResource(id = R.string.fragment_search_no_results_found),
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            fontStyle = FontStyle.Italic,
+private fun NoResults(modifier: Modifier = Modifier) {
+    // the message sits over the top of the icon, so both share one box rather than being
+    // emitted side by side into whatever the caller lays them out in
+    Box(modifier = modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.ic_search),
+            contentDescription = stringResource(id = R.string.search_icon_description),
+            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier
+                .padding(40.dp)
+                .fillMaxSize(),
         )
+
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(id = R.string.fragment_search_no_results_found),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontStyle = FontStyle.Italic,
+            )
+        }
     }
 }
 
@@ -160,7 +164,7 @@ private fun Results(
 
 @Preview(showBackground = true)
 @Composable
-fun SearchScreenNoResultsPreview() {
+private fun SearchScreenNoResultsPreview() {
     SearchScreen(
         uiState = SearchUiState(results = emptyList()),
         onNavigateToCategory = {},
@@ -173,7 +177,7 @@ fun SearchScreenNoResultsPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun SearchScreenResultsPreview() {
+private fun SearchScreenResultsPreview() {
     val now = Clock.System.now()
     val today = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
 

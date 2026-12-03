@@ -37,6 +37,8 @@ mockk = "1.14.13"
 auth0 = "4.3.1"
 coil = "3.6.3"
 flowext = "1.0.0"
+compose-lint-checks = "1.6.1"
+turbine = "1.2.1"
 markdown = "0.46.0"
 retrofit = "3.0.0"
 timber = "5.0.1"
@@ -102,6 +104,8 @@ auth0 = { group = "com.auth0.android", name = "auth0", version.ref = "auth0" }
 coil = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 flowext = { group = "io.github.hoc081098", name = "FlowExt", version.ref = "flowext" }
+compose-lint-checks = { group = "com.slack.lint.compose", name = "compose-lint-checks", version.ref = "compose-lint-checks" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 markdown = { group = "com.mikepenz", name="multiplatform-markdown-renderer-android", version.ref = "markdown" }
 markdown-material = { group = "com.mikepenz", name="multiplatform-markdown-renderer-m3", version.ref = "markdown" }

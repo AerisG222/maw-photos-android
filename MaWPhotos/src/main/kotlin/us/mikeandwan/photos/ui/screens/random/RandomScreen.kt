@@ -53,7 +53,7 @@ fun RandomScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun RandomScreenPreview() {
+private fun RandomScreenPreview() {
     RandomScreen(
         uiState = RandomUiState(),
         onMediaClicked = {},

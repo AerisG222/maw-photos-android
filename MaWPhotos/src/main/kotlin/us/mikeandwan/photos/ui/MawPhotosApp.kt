@@ -80,8 +80,14 @@ import us.mikeandwan.photos.ui.screens.upload.upload
 import us.mikeandwan.photos.ui.theme.MawPhotosTheme
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+// the drawer is handed the view model so it collects the years, people and places it lists only while
+// it is composed - open - rather than the whole app collecting them for a drawer that is mostly shut
+@Suppress("ComposeViewModelForwarding")
 @Composable
-fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
+fun MawPhotosApp(
+    modifier: Modifier = Modifier,
+    vm: MawPhotosAppViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
 
     val topLevelRoutes = remember {
@@ -193,6 +199,7 @@ fun MawPhotosApp(vm: MawPhotosAppViewModel = hiltViewModel()) {
     MawPhotosTheme {
         CompositionLocalProvider(LocalMawAppActions provides appActions) {
             ModalNavigationDrawer(
+                modifier = modifier,
                 gesturesEnabled = enableDrawerGestures,
                 drawerState = drawerState,
                 drawerContent = {

@@ -79,6 +79,7 @@ fun SettingsScreen(
     onClearCache: () -> Unit,
     onLogout: () -> Unit,
     onReauthorize: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
     val displayTypeList = CategoryDisplayType.entries.map { it.name }
@@ -91,7 +92,7 @@ fun SettingsScreen(
 
     Column(
         modifier =
-            Modifier
+            modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(16.dp),
@@ -502,14 +503,14 @@ fun DeveloperModeDialog(
 
 @Preview(showBackground = true)
 @Composable
-fun SettingsScreenPreview() {
+private fun SettingsScreenPreview() {
     SettingsScreenPreviewContent(uiState = SettingsUiState())
 }
 
 // the state a sign-in that predates face recognition lands in, where Advanced offers a way out
 @Preview(showBackground = true)
 @Composable
-fun SettingsScreenFaceRecognitionDeniedPreview() {
+private fun SettingsScreenFaceRecognitionDeniedPreview() {
     SettingsScreenPreviewContent(
         uiState = SettingsUiState(faceRecognitionAccess = ScopeAccess.Denied),
     )

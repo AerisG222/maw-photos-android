@@ -95,7 +95,7 @@ fun AboutScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun AboutScreenPreview() {
+private fun AboutScreenPreview() {
     AboutScreen(
         AboutUiState(version = "vX.Y.Z", history = "Release Notes", isLoading = false),
     )
@@ -103,7 +103,7 @@ fun AboutScreenPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun AboutScreenLoadingPreview() {
+private fun AboutScreenLoadingPreview() {
     AboutScreen(
         AboutUiState(isLoading = true),
     )

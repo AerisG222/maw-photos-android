@@ -1,6 +1,5 @@
 package us.mikeandwan.photos.ui.components.metadata
 
-import androidx.compose.runtime.Composable
 import kotlin.uuid.Uuid
 import us.mikeandwan.photos.domain.models.MediaFaces
 
@@ -15,19 +14,7 @@ import us.mikeandwan.photos.domain.models.MediaFaces
  * quietly rather than saying nobody is here while it is still asking.
  */
 class WhoState(
-    val faces: MediaFaces?,
-    val fetchFaces: () -> Unit,
-    val onSelectPerson: (Uuid) -> Unit,
+    val faces: MediaFaces? = null,
+    val fetchFaces: () -> Unit = {},
+    val onSelectPerson: (Uuid) -> Unit = {},
 )
-
-@Composable
-fun rememberWhoState(
-    faces: MediaFaces? = null,
-    fetchFaces: () -> Unit = {},
-    onSelectPerson: (Uuid) -> Unit = {},
-): WhoState =
-    WhoState(
-        faces = faces,
-        fetchFaces = fetchFaces,
-        onSelectPerson = onSelectPerson,
-    )

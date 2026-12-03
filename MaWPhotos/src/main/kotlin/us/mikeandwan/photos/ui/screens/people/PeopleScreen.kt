@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -192,6 +193,7 @@ fun PeopleScreen(
 }
 
 @Composable
+@ReadOnlyComposable
 private fun pickingTitle(picking: ClanPicking): String =
     when (picking) {
         is ClanPicking.Members -> stringResource(id = R.string.clan_picking_members, picking.clan.name)

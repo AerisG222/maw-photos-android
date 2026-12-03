@@ -160,6 +160,9 @@ fun interface EntryTopBar {
     fun update(state: TopBarState)
 }
 
+// a deliberate composition local: provided once per app or per entry and read deep in the tree,
+// where threading it through every screen's parameters would only add noise
+@Suppress("ComposeCompositionLocalUsage")
 val LocalEntryTopBar = staticCompositionLocalOf<EntryTopBar> {
     error("No EntryTopBar provided - only an entry on the back stack can ask for a top bar")
 }

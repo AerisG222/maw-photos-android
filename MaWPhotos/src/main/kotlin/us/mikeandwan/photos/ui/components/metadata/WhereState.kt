@@ -1,6 +1,5 @@
 package us.mikeandwan.photos.ui.components.metadata
 
-import androidx.compose.runtime.Composable
 import kotlin.uuid.Uuid
 import us.mikeandwan.photos.domain.models.Place
 
@@ -11,19 +10,7 @@ import us.mikeandwan.photos.domain.models.Place
  * the card wait quietly rather than claiming the media was never placed while it is still asking.
  */
 class WhereState(
-    val places: List<Place>?,
-    val fetchPlaces: () -> Unit,
-    val onSelectPlace: (Uuid) -> Unit,
+    val places: List<Place>? = null,
+    val fetchPlaces: () -> Unit = {},
+    val onSelectPlace: (Uuid) -> Unit = {},
 )
-
-@Composable
-fun rememberWhereState(
-    places: List<Place>? = null,
-    fetchPlaces: () -> Unit = {},
-    onSelectPlace: (Uuid) -> Unit = {},
-): WhereState =
-    WhereState(
-        places = places,
-        fetchPlaces = fetchPlaces,
-        onSelectPlace = onSelectPlace,
-    )

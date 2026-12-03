@@ -66,6 +66,9 @@ interface MawAppActions {
     fun back()
 }
 
+// a deliberate composition local: provided once per app or per entry and read deep in the tree,
+// where threading it through every screen's parameters would only add noise
+@Suppress("ComposeCompositionLocalUsage")
 val LocalMawAppActions = staticCompositionLocalOf<MawAppActions> {
     error("No MawAppActions provided")
 }

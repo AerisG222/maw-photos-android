@@ -42,6 +42,6 @@ fun ReauthorizeDialog(
 
 @Preview
 @Composable
-fun ReauthorizeDialogPreview() {
+private fun ReauthorizeDialogPreview() {
     ReauthorizeDialog(onReauthorize = {}, onDismiss = {})
 }

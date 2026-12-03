@@ -32,6 +32,6 @@ fun Heading(
 
 @Preview
 @Composable
-fun HeadingPreview() {
+private fun HeadingPreview() {
     Heading(stringId = R.string.app_name)
 }

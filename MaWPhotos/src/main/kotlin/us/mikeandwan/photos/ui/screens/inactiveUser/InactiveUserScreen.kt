@@ -149,7 +149,7 @@ fun InactiveUserScreen(
 @Preview(showBackground = true)
 @Composable
 @NonRestartableComposable
-fun InactiveUserScreenPreview() {
+private fun InactiveUserScreenPreview() {
     InactiveUserScreen(
         uiState = InactiveUserUiState(),
         onRequeryStatus = {},

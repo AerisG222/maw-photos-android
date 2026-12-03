@@ -102,7 +102,7 @@ fun CategoriesScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun CategoriesScreenPreview() {
+private fun CategoriesScreenPreview() {
     CategoriesScreen(
         uiState = CategoriesUiState(isLoading = false),
         onRefresh = {},
@@ -114,7 +114,7 @@ fun CategoriesScreenPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun CategoriesScreenLoadingPreview() {
+private fun CategoriesScreenLoadingPreview() {
     CategoriesScreen(
         uiState = CategoriesUiState(isLoading = true),
         onRefresh = {},

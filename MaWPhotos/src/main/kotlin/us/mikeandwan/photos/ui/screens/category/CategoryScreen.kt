@@ -47,7 +47,7 @@ fun CategoryScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun CategoryScreenPreview() {
+private fun CategoryScreenPreview() {
     CategoryScreen(
         uiState = CategoryUiState(isLoading = false),
         onMediaClicked = {},
@@ -58,7 +58,7 @@ fun CategoryScreenPreview() {
 
 @Preview(showBackground = true)
 @Composable
-fun CategoryScreenLoadingPreview() {
+private fun CategoryScreenLoadingPreview() {
     CategoryScreen(
         uiState = CategoryUiState(isLoading = true),
         onMediaClicked = {},

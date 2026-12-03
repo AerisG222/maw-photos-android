@@ -123,7 +123,7 @@ fun LoginScreen(
 
 @Preview(showBackground = true)
 @Composable
-fun LoginScreenPreview() {
+private fun LoginScreenPreview() {
     LoginScreen(
         uiState = LoginUiState(isAuthorized = false),
         onLogin = {},
