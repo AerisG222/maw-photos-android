@@ -175,8 +175,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 2, hasMore = false, nextOffset = 2))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         assertEquals("Alice", vm.uiState.value.title)
@@ -191,8 +189,6 @@ class MediaFeedViewModelTest {
             ApiResult.Error("not found", java.net.HttpURLConnection.HTTP_NOT_FOUND)
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         assertFalse(vm.uiState.value.isLoading)
@@ -207,8 +203,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 2, hasMore = true, nextOffset = 2))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         vm.setShuffled(true)
@@ -233,8 +227,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         assertTrue(vm.uiState.value.isShuffled)
@@ -246,9 +238,7 @@ class MediaFeedViewModelTest {
         coEvery { placeApi.getPlaceMedia(placeId, any(), false, any(), null) } returns
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
-        val vm = viewModel()
-
-        vm.initState(MediaFeedSubject.Place(placeId))
+        val vm = viewModel(MediaFeedSubject.Place(placeId))
         advanceUntilIdle()
 
         vm.setShuffled(true)
@@ -268,15 +258,11 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val first = viewModel()
-
-        first.initState(subject)
         advanceUntilIdle()
 
         val seed = feed().filter.value.seed
 
         val second = viewModel()
-
-        second.initState(subject)
         advanceUntilIdle()
 
         assertEquals(seed, feed().filter.value.seed)
@@ -290,8 +276,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         val seed = feed().filter.value.seed
@@ -309,8 +293,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         vm.setShuffled(true)
@@ -330,8 +312,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         assertEquals(3, vm.uiState.value.gridItems.size)
@@ -351,8 +331,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         assertEquals(1, vm.uiState.value.gridItems.size)
@@ -368,8 +346,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         peopleFeedOptions.value = MediaFeedOptions(MediaFilters(favoritesOnly = true))
@@ -389,12 +365,10 @@ class MediaFeedViewModelTest {
         coEvery { api.getPersonMedia(otherId, 0, false, null) } returns ApiResult.Success(otherPage)
 
         val underneath = viewModel()
-        val onTop = viewModel()
+        val onTop = viewModel(MediaFeedSubject.Person(otherId))
 
-        underneath.initState(subject)
         advanceUntilIdle()
 
-        onTop.initState(MediaFeedSubject.Person(otherId))
         advanceUntilIdle()
 
         assertEquals(personPage.results.map { it.id }, underneath.uiState.value.gridItems.map { it.data.id })
@@ -411,10 +385,7 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 2, hasMore = false, nextOffset = 2))
 
         val personFeed = viewModel()
-        val placeFeed = viewModel()
-
-        personFeed.initState(subject)
-        placeFeed.initState(MediaFeedSubject.Place(placeId))
+        val placeFeed = viewModel(MediaFeedSubject.Place(placeId))
         advanceUntilIdle()
 
         peopleFeedOptions.value = MediaFeedOptions(MediaFilters(favoritesOnly = true))
@@ -437,12 +408,10 @@ class MediaFeedViewModelTest {
             ApiResult.Success(categoryPage(count = 2, hasMore = false, nextOffset = 2))
 
         val underneath = viewModel()
-        val onTop = viewModel()
+        val onTop = viewModel(MediaFeedSubject.Person(otherId))
 
-        underneath.initState(subject)
         advanceUntilIdle()
 
-        onTop.initState(MediaFeedSubject.Person(otherId))
         advanceUntilIdle()
 
         onTop.setShowCategories(true)
@@ -461,8 +430,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 0, hasMore = false, nextOffset = 0))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         vm.setFilters(MediaFilters(favoritesOnly = true))
@@ -478,8 +445,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         val media = feed().media.value.single()
@@ -502,8 +467,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(categoryPage(count = 3, hasMore = false, nextOffset = 3))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         vm.setShowCategories(true)
         advanceUntilIdle()
 
@@ -534,8 +497,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(categoryPage(count = 2, hasMore = false, nextOffset = 2))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         vm.setShowCategories(true)
         advanceUntilIdle()
 
@@ -562,9 +523,7 @@ class MediaFeedViewModelTest {
         coEvery { placeApi.getPlaceCategories(placeId, 0, false) } returns
             ApiResult.Success(categoryPage(count = 1, hasMore = false, nextOffset = 1))
 
-        val vm = viewModel()
-
-        vm.initState(placeSubject)
+        val vm = viewModel(placeSubject)
         vm.setShowCategories(true)
         advanceUntilIdle()
 
@@ -584,8 +543,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(categoryPage(count = 3, hasMore = true, nextOffset = 3))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         // Act
@@ -611,8 +568,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(categoryPage(count = 3, hasMore = false, nextOffset = 3))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         vm.setShowCategories(true)
@@ -638,8 +593,6 @@ class MediaFeedViewModelTest {
             ApiResult.Error("not found", java.net.HttpURLConnection.HTTP_NOT_FOUND)
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         vm.setShowCategories(true)
@@ -657,8 +610,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(categoryPage(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         vm.setShowCategories(true)
@@ -686,9 +637,7 @@ class MediaFeedViewModelTest {
         coEvery { placeApi.getPlaceMedia(placeId, 0, false, null) } returns
             ApiResult.Success(page(count = 2, hasMore = false, nextOffset = 2))
 
-        val vm = viewModel()
-
-        vm.initState(placeSubject)
+        val vm = viewModel(placeSubject)
         advanceUntilIdle()
 
         assertEquals("Boston", vm.uiState.value.title)
@@ -704,8 +653,6 @@ class MediaFeedViewModelTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         val vm = viewModel()
-
-        vm.initState(subject)
         advanceUntilIdle()
 
         assertTrue(vm.uiState.value.placeChain.isEmpty())
@@ -716,8 +663,9 @@ class MediaFeedViewModelTest {
 
     // uiState runs its upstream only while something is collecting it, so the test keeps a
     // subscriber open for its duration rather than reading a state that was never assembled
-    private fun TestScope.viewModel() =
+    private fun TestScope.viewModel(subject: MediaFeedSubject = this@MediaFeedViewModelTest.subject) =
         MediaFeedViewModel(
+            subject,
             mediaFeedRepository,
             peopleRepository,
             clanRepository,

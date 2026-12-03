@@ -5,6 +5,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,6 +47,11 @@ fun MediaPagerScreen(
     val context = LocalContext.current
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val rotationState = rememberRotation(uiState.activeId)
+
+    // a slideshow left running would go on advancing behind whatever was opened over the pager
+    DisposableEffect(actions) {
+        onDispose { actions.leave() }
+    }
 
     val exifState = rememberExifState(
         exif = uiState.exif,
@@ -159,6 +165,8 @@ private object PreviewMediaPagerActions : MediaPagerActions {
         url: String,
         onComplete: (File) -> Unit,
     ) = Unit
+
+    override fun leave() = Unit
 }
 
 @OptIn(UnstableApi::class)

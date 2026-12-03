@@ -318,26 +318,10 @@ class MediaListServiceTest {
         }
     }
 
+    // the view model outlives the pager going off screen, so coming back has to find the item it
+    // left on rather than the one it was first opened at
     @Test
-    fun `Reset action clears state`() = runTest {
-        // Arrange
-        val mediaId = Uuid.random()
-        service.onAction(MediaListAction.SetActiveId(mediaId))
-        service.onAction(MediaListAction.ToggleShowDetails)
-
-        // Act
-        service.onAction(MediaListAction.Reset)
-
-        // Assert
-        assertEquals(Uuid.NIL, service.state.value.activeId)
-        assertFalse(service.state.value.showDetailSheet)
-    }
-
-    // leaving the pager resets it, and the same view model is reused for the next visit - so the
-    // list has to survive that reset.  the feed it mirrors only re-emits when it changes, and it
-    // has not, which would leave the second visit with nothing to show but a spinner.
-    @Test
-    fun `the media survives a reset so a second visit to the pager still has it`() = runTest {
+    fun `leaving stops the slideshow and keeps the item on screen`() = runTest {
         // Arrange
         val mediaId = Uuid.random()
         val mediaList = listOf(
@@ -346,15 +330,31 @@ class MediaListServiceTest {
 
         service.initialize(MutableStateFlow(mediaList), MutableStateFlow(5000L))
         service.onAction(MediaListAction.SetActiveId(mediaId))
+        service.onAction(MediaListAction.ToggleSlideshow)
 
-        // Act - the pager is left, and then opened again over the same feed
-        service.onAction(MediaListAction.Reset)
-        service.onAction(MediaListAction.SetActiveId(mediaId))
+        // Act
+        service.onAction(MediaListAction.Leave)
 
         // Assert
-        assertEquals(mediaList, service.state.value.media)
+        assertFalse(service.state.value.isSlideshowPlaying)
         assertEquals(mediaId, service.state.value.activeId)
-        assertEquals(mediaList.first(), service.state.value.activeMedia)
+        assertEquals(mediaList, service.state.value.media)
+    }
+
+    // the pager comes back unzoomed, and a slideshow that was only paused by the zoom was stopped
+    // on the way out - so nothing about coming back should start it again
+    @Test
+    fun `a slideshow paused by zooming does not resume after leaving`() = runTest {
+        // Arrange
+        service.onAction(MediaListAction.ToggleSlideshow)
+        service.onAction(MediaListAction.SetIsZoomed(true))
+
+        // Act
+        service.onAction(MediaListAction.Leave)
+        service.onAction(MediaListAction.SetIsZoomed(false))
+
+        // Assert
+        assertFalse(service.state.value.isSlideshowPlaying)
     }
 
     @Test
@@ -657,30 +657,6 @@ class MediaListServiceTest {
 
         // Assert
         verify(exactly = 1) { categoryRepository.getCategory(categoryId) }
-    }
-
-    // leaving and coming back has to ask again - the lookup was cancelled on the way out, so
-    // remembering it as already requested would leave the screen with no title at all
-    @Test
-    fun `the category is looked up again after a reset`() = runTest {
-        // Arrange
-        val categoryId = Uuid.random()
-        val mediaId = Uuid.random()
-        val mediaList = listOf(
-            Media(id = mediaId, categoryId = categoryId, type = MediaType.Photo, isFavorite = false),
-        )
-
-        every { categoryRepository.getCategory(categoryId) } returns emptyFlow()
-
-        service.initialize(MutableStateFlow(mediaList), MutableStateFlow(5000L))
-        service.onAction(MediaListAction.SetActiveId(mediaId))
-
-        // Act
-        service.onAction(MediaListAction.Reset)
-        service.onAction(MediaListAction.SetActiveId(mediaId))
-
-        // Assert
-        verify(exactly = 2) { categoryRepository.getCategory(categoryId) }
     }
 
     // a view model can be reused for a second feed, and wiring one up twice would leave two

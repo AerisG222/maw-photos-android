@@ -59,7 +59,10 @@ private data class FaceTarget(
 )
 
 sealed class MediaListAction {
-    data object Reset : MediaListAction()
+    // the pager went off screen - another entry pushed over it, or a configuration change.  the
+    // view model outlives that, so the item on screen is kept for when it comes back; what is
+    // stopped is whatever would otherwise carry on unseen.
+    data object Leave : MediaListAction()
 
     data class SetActiveId(
         val id: Uuid,
@@ -270,8 +273,8 @@ class MediaListService
 
         fun onAction(action: MediaListAction) {
             when (action) {
-                is MediaListAction.Reset -> {
-                    reset()
+                is MediaListAction.Leave -> {
+                    leave()
                 }
 
                 is MediaListAction.SetActiveId -> {
@@ -324,19 +327,11 @@ class MediaListService
             }
         }
 
-        private fun reset() {
+        private fun leave() {
             slideshowJob.stop()
-            cancelCategoryLoad()
-            // the list is deliberately left alone.  it is a mirror of the feed the pager was opened
-            // over, kept by a collector that outlives this screen, and that feed only re-emits when
-            // it actually changes - so emptying it here leaves nothing to refill it, and the next
-            // visit to the pager waits forever for media it already had.
-            activeId.update { Uuid.NIL }
-            showDetailSheet.update { false }
-            isZoomed.update { false }
             resumeSlideshowWhenUnpaused.update { false }
-            mediaFaceService.clear()
-            mediaPlaceService.clear()
+            // the zoom lives in the pager's composition, which starts over unzoomed on the way back
+            isZoomed.update { false }
         }
 
         private fun setActiveId(id: Uuid) {

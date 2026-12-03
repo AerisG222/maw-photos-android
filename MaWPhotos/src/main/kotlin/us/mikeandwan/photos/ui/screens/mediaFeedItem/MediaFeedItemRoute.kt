@@ -1,7 +1,6 @@
 package us.mikeandwan.photos.ui.screens.mediaFeedItem
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -61,19 +60,13 @@ fun EntryProviderScope<NavKey>.mediaFeedItem() {
 private fun MediaFeedItemRoute(
     subject: MediaFeedSubject,
     mediaId: Uuid,
-    vm: MediaFeedItemViewModel = hiltViewModel(),
+    vm: MediaFeedItemViewModel = hiltViewModel<MediaFeedItemViewModel, MediaFeedItemViewModel.Factory> {
+        it.create(subject, mediaId)
+    },
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
     val topBar = LocalEntryTopBar.current
-
-    DisposableEffect(Unit) {
-        onDispose { vm.reset() }
-    }
-
-    LaunchedEffect(subject, mediaId) {
-        vm.initState(subject, mediaId)
-    }
 
     // a media feed spans categories, so the title follows the media rather than the subject - which
     // is the same thing the random feed does, and for the same reason

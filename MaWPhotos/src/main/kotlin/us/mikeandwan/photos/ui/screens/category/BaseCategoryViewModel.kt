@@ -44,11 +44,6 @@ abstract class BaseCategoryViewModel(
         _filters.update { filters }
     }
 
-    fun reset() {
-        _category.update { null }
-        _media.update { emptyList() }
-    }
-
     protected fun updateMedia(updated: Media) {
         _media.update { currentList ->
             val index = currentList.indexOfFirst { it.id == updated.id }
@@ -79,16 +74,23 @@ abstract class BaseCategoryViewModel(
         }
     }
 
-    fun loadMedia(categoryId: Uuid) {
-        if (category.value?.id == categoryId && media.value.isNotEmpty()) {
-            // already loaded, but pick up any changes (i.e. favorites toggled in the pager)
+    /**
+     * Picks up what changed in the repository's copy while this was off screen - a favorite toggled
+     * in the pager over this category is written there rather than here.
+     *
+     * Nothing to do before the first load has arrived: that load is the repository's copy.
+     */
+    fun refreshFromCache() {
+        val categoryId = category.value?.id ?: return
+
+        if (media.value.isNotEmpty()) {
             categoryRepository.getCachedMedia(categoryId)?.let { cached ->
                 _media.update { cached }
             }
-
-            return
         }
+    }
 
+    fun loadMedia(categoryId: Uuid) {
         mediaJob?.cancel()
         mediaJob = viewModelScope.launch {
             categoryRepository

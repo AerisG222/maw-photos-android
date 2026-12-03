@@ -21,23 +21,22 @@ data class CategoryNavKey(
 
 fun EntryProviderScope<NavKey>.category() {
     entry<CategoryNavKey> { args ->
-        CategoryRoute(
-            categoryId = args.categoryId,
-        )
+        CategoryRoute(key = args)
     }
 }
 
 @Composable
 private fun CategoryRoute(
-    categoryId: Uuid,
-    vm: CategoryViewModel = hiltViewModel(),
+    key: CategoryNavKey,
+    vm: CategoryViewModel = hiltViewModel<CategoryViewModel, CategoryViewModel.Factory> { it.create(key) },
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
     val topBar = LocalEntryTopBar.current
 
-    LaunchedEffect(categoryId) {
-        vm.initState(categoryId)
+    // runs each time the grid comes back on screen - from the pager above it, say
+    LaunchedEffect(Unit) {
+        vm.refreshFromCache()
     }
 
     LaunchedEffect(uiState.isLoading) {

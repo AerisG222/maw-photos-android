@@ -1,9 +1,10 @@
 package us.mikeandwan.photos.ui.screens.category
 
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,14 +27,20 @@ data class CategoryUiState(
     val filters: MediaFilters = MediaFilters(),
 )
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = CategoryViewModel.Factory::class)
 class CategoryViewModel
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted key: CategoryNavKey,
         categoryRepository: CategoryRepository,
         private val mediaPreferenceRepository: MediaPreferenceRepository,
         private val mediaFavoriteService: MediaFavoriteService,
     ) : BaseCategoryViewModel(categoryRepository) {
+        @AssistedFactory
+        interface Factory {
+            fun create(key: CategoryNavKey): CategoryViewModel
+        }
+
         val uiState: StateFlow<CategoryUiState>
 
         init {
@@ -59,6 +66,9 @@ class CategoryViewModel
                     .getMediaPreference()
                     .collect { applyFilters(it.filters) }
             }
+
+            loadCategory(key.categoryId)
+            loadMedia(key.categoryId)
         }
 
         // saved rather than applied: what is saved comes back through the collection above, so the
@@ -67,11 +77,6 @@ class CategoryViewModel
             viewModelScope.launch {
                 mediaPreferenceRepository.setFilters(filters)
             }
-        }
-
-        fun initState(categoryId: Uuid) {
-            loadCategory(categoryId)
-            loadMedia(categoryId)
         }
 
         fun toggleFavorite(media: Media) {

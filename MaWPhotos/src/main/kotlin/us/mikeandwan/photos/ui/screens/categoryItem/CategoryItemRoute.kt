@@ -1,7 +1,6 @@
 package us.mikeandwan.photos.ui.screens.categoryItem
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -28,32 +27,21 @@ data class CategoryItemNavKey(
 
 fun EntryProviderScope<NavKey>.categoryItem() {
     entry<CategoryItemNavKey> { args ->
-        CategoryItemRoute(
-            categoryId = args.categoryId,
-            mediaId = args.mediaId,
-            filters = args.filters,
-        )
+        CategoryItemRoute(key = args)
     }
 }
 
 @Composable
 private fun CategoryItemRoute(
-    categoryId: Uuid,
-    mediaId: Uuid,
-    filters: MediaFilters,
-    vm: CategoryItemViewModel = hiltViewModel(),
+    key: CategoryItemNavKey,
+    vm: CategoryItemViewModel = hiltViewModel<CategoryItemViewModel, CategoryItemViewModel.Factory> {
+        it.create(key)
+    },
 ) {
+    val categoryId = key.categoryId
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
     val topBar = LocalEntryTopBar.current
-
-    DisposableEffect(Unit) {
-        onDispose { vm.reset() }
-    }
-
-    LaunchedEffect(categoryId, mediaId) {
-        vm.initState(categoryId, mediaId, filters)
-    }
 
     LaunchedEffect(uiState.category, categoryId) {
         uiState.category?.let {

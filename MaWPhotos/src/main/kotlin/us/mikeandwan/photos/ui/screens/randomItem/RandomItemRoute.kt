@@ -1,7 +1,6 @@
 package us.mikeandwan.photos.ui.screens.randomItem
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -24,28 +23,18 @@ data class RandomItemNavKey(
 
 fun EntryProviderScope<NavKey>.randomItem() {
     entry<RandomItemNavKey> { args ->
-        RandomItemRoute(
-            mediaId = args.mediaId,
-        )
+        RandomItemRoute(key = args)
     }
 }
 
 @Composable
 private fun RandomItemRoute(
-    mediaId: Uuid,
-    vm: RandomItemViewModel = hiltViewModel(),
+    key: RandomItemNavKey,
+    vm: RandomItemViewModel = hiltViewModel<RandomItemViewModel, RandomItemViewModel.Factory> { it.create(key) },
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
     val topBar = LocalEntryTopBar.current
-
-    DisposableEffect(Unit) {
-        onDispose { vm.reset() }
-    }
-
-    LaunchedEffect(mediaId) {
-        vm.initState(mediaId)
-    }
 
     LaunchedEffect(Unit) {
         topBar.update(

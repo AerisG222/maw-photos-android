@@ -39,12 +39,17 @@ interface MediaPagerActions {
         url: String,
         onComplete: (File) -> Unit,
     )
+
+    // the pager has gone off screen, but its view model has not gone with it
+    fun leave()
 }
 
 class MediaListPagerActions(
     private val mediaListService: MediaListService,
 ) : MediaPagerActions {
     override fun setActiveId(id: Uuid) = mediaListService.onAction(MediaListAction.SetActiveId(id))
+
+    override fun leave() = mediaListService.onAction(MediaListAction.Leave)
 
     override fun toggleSlideshow() = mediaListService.onAction(MediaListAction.ToggleSlideshow)
 

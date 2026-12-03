@@ -3,8 +3,10 @@ package us.mikeandwan.photos.ui.screens.mediaFeedItem
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.datasource.HttpDataSource
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
@@ -27,16 +29,26 @@ import us.mikeandwan.photos.ui.components.mediapager.toMediaPagerUiState
 // how close to the end of what has been loaded the pager gets before the next page is asked for
 private const val PAGING_THRESHOLD = 4
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = MediaFeedItemViewModel.Factory::class)
 class MediaFeedItemViewModel
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted subject: MediaFeedSubject,
+        @Assisted mediaId: Uuid,
         private val mediaFeedRepository: MediaFeedRepository,
         private val mediaPreferenceRepository: MediaPreferenceRepository,
         val videoPlayerDataSourceFactory: HttpDataSource.Factory,
         private val mediaListService: MediaListService,
     ) : ViewModel(),
         MediaPagerActions by MediaListPagerActions(mediaListService) {
+        @AssistedFactory
+        interface Factory {
+            fun create(
+                subject: MediaFeedSubject,
+                mediaId: Uuid,
+            ): MediaFeedItemViewModel
+        }
+
         private var feed: MediaFeed? = null
 
         private val slideshowDurationInMillisFlow = mediaPreferenceRepository
@@ -59,19 +71,22 @@ class MediaFeedItemViewModel
                 loadMoreIfNeeded(state.activeIndex, state.media.size)
             }.stateIn(viewModelScope, WhileSubscribed(5000), MediaPagerUiState())
 
-        /**
-         * Finds the feed for the subject being browsed - the one the grid accumulated, unless the
-         * pager is the first thing on screen: a link opened into a feed, or a restore after process
-         * death, arrives here without the grid having run.
-         */
-        fun initState(
-            subject: MediaFeedSubject,
-            mediaId: Uuid,
-        ) {
+        // Finds the feed for the subject being browsed - the one the grid accumulated, unless the
+        // pager is the first thing on screen: a link opened into a feed, or a restore after process
+        // death, arrives here without the grid having run.
+        init {
             viewModelScope.launch {
-                val feed = holdFeed(subject)
+                val acquired = mediaFeedRepository.acquire(subject)
 
-                if (feed.media.value.isEmpty()) {
+                feed = acquired
+
+                mediaListService.initialize(
+                    acquired.media,
+                    slideshowDurationInMillisFlow,
+                    acquired.isLoadingMedia,
+                )
+
+                if (acquired.media.value.isEmpty()) {
                     loadNextPage()
                 }
             }
@@ -81,10 +96,6 @@ class MediaFeedItemViewModel
 
         override fun onCleared() {
             feed?.let { mediaFeedRepository.release(it.subject) }
-        }
-
-        fun reset() {
-            mediaListService.onAction(MediaListAction.Reset)
         }
 
         private fun loadMoreIfNeeded(
@@ -106,24 +117,5 @@ class MediaFeedItemViewModel
                     .loadNextPage()
                     .collect { }
             }
-        }
-
-        // leaving the pager keeps this view model while its entry is on the stack, so coming back
-        // asks again for the feed it already has
-        private suspend fun holdFeed(subject: MediaFeedSubject): MediaFeed {
-            feed?.takeIf { it.subject == subject }?.let { return it }
-
-            val acquired = mediaFeedRepository.acquire(subject)
-
-            feed?.let { mediaFeedRepository.release(it.subject) }
-            feed = acquired
-
-            mediaListService.initialize(
-                acquired.media,
-                slideshowDurationInMillisFlow,
-                acquired.isLoadingMedia,
-            )
-
-            return acquired
         }
     }

@@ -3,10 +3,11 @@ package us.mikeandwan.photos.ui.screens.mediaFeed
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hoc081098.flowext.combine
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
@@ -105,10 +106,11 @@ private data class CategoryListing(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = MediaFeedViewModel.Factory::class)
 class MediaFeedViewModel
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted private val subject: MediaFeedSubject,
         private val mediaFeedRepository: MediaFeedRepository,
         private val peopleRepository: PeopleRepository,
         private val clanRepository: ClanRepository,
@@ -119,34 +121,32 @@ class MediaFeedViewModel
         categoryPreferenceRepository: CategoryPreferenceRepository,
         private val mediaFavoriteService: MediaFavoriteService,
     ) : ViewModel() {
-        private val _subject = MutableStateFlow<MediaFeedSubject?>(null)
+        @AssistedFactory
+        interface Factory {
+            fun create(subject: MediaFeedSubject): MediaFeedViewModel
+        }
+
         private val _isLoading = MutableStateFlow(true)
         private val _feed = MutableStateFlow<MediaFeed?>(null)
-        private var feedJob: Job? = null
 
         val uiState: StateFlow<MediaFeedUiState>
 
         // read from whatever the subject was listed in rather than fetched on its own: those
         // listings are already held, and taking the name from there means a rename or a favorite
         // toggle made elsewhere is reflected here without asking again
-        private val title = _subject
-            .flatMapLatest { subject ->
-                when (subject) {
-                    null -> flowOf("")
+        private val title = when (subject) {
+            is MediaFeedSubject.Person -> peopleRepository.people.map { people ->
+                people.firstOrNull { it.id == subject.personId }?.name ?: ""
+            }
 
-                    is MediaFeedSubject.Person -> peopleRepository.people.map { people ->
-                        people.firstOrNull { it.id == subject.personId }?.name ?: ""
-                    }
+            is MediaFeedSubject.Clan -> clanRepository.clans.map { clans ->
+                clans.firstOrNull { it.id == subject.clanId }?.name ?: ""
+            }
 
-                    is MediaFeedSubject.Clan -> clanRepository.clans.map { clans ->
-                        clans.firstOrNull { it.id == subject.clanId }?.name ?: ""
-                    }
-
-                    is MediaFeedSubject.Place -> placeRepository.placesById.map { places ->
-                        places[subject.placeId]?.name ?: ""
-                    }
-                }
-            }.stateIn(viewModelScope, WhileSubscribed(5000), "")
+            is MediaFeedSubject.Place -> placeRepository.placesById.map { places ->
+                places[subject.placeId]?.name ?: ""
+            }
+        }.stateIn(viewModelScope, WhileSubscribed(5000), "")
 
     /*
        The chain of places above and including the one being browsed.
@@ -157,21 +157,18 @@ class MediaFeedViewModel
        that is already on screen, and the browse says the same thing about a place that cannot
        be read.
      */
-        private val placeChain = _subject
-            .flatMapLatest { subject ->
-                when (subject) {
-                    is MediaFeedSubject.Place -> {
-                        placeRepository
-                            .getAncestors(subject.placeId)
-                            .filterIsInstance<ExternalCallStatus.Success<List<PlaceAncestor>>>()
-                            .map { it.result }
-                    }
+        private val placeChain = when (subject) {
+            is MediaFeedSubject.Place -> {
+                placeRepository
+                    .getAncestors(subject.placeId)
+                    .filterIsInstance<ExternalCallStatus.Success<List<PlaceAncestor>>>()
+                    .map { it.result }
+            }
 
-                    else -> {
-                        flowOf(emptyList())
-                    }
-                }
-            }.stateIn(viewModelScope, WhileSubscribed(5000), emptyList())
+            else -> {
+                flowOf(emptyList())
+            }
+        }.stateIn(viewModelScope, WhileSubscribed(5000), emptyList())
 
     /*
        Whether the listed categories carry their year and their title.
@@ -180,22 +177,19 @@ class MediaFeedViewModel
        areas share this feed but are read differently, so a choice made while walking a country is
        not one made about a person.
      */
-        private val categoryLabels = _subject
-            .flatMapLatest { subject ->
-                when (subject) {
-                    is MediaFeedSubject.Place -> {
-                        placePreferenceRepository
-                            .getPlacePreference()
-                            .map { CategoryLabels(it.showCategoryYear, it.showCategoryTitle) }
-                    }
-
-                    else -> {
-                        peoplePreferenceRepository
-                            .getPeoplePreference()
-                            .map { CategoryLabels(it.showCategoryYear, it.showCategoryTitle) }
-                    }
-                }
+        private val categoryLabels = when (subject) {
+            is MediaFeedSubject.Place -> {
+                placePreferenceRepository
+                    .getPlacePreference()
+                    .map { CategoryLabels(it.showCategoryYear, it.showCategoryTitle) }
             }
+
+            else -> {
+                peoplePreferenceRepository
+                    .getPeoplePreference()
+                    .map { CategoryLabels(it.showCategoryYear, it.showCategoryTitle) }
+            }
+        }
 
         // every place read so far, which is where the breadcrumb finds its covers.  drilling to a
         // place populated it on the way through; a cold start into a feed holds only the place
@@ -268,17 +262,12 @@ class MediaFeedViewModel
                     loadFailed = if (showCategories) categoryListing.loadFailed else mediaLoadFailed,
                 )
             }.stateIn(viewModelScope, WhileSubscribed(5000), MediaFeedUiState())
+
+            openFeed()
         }
 
-        fun initState(subject: MediaFeedSubject) {
-            if (_subject.value == subject) {
-                return
-            }
-
-            _subject.update { subject }
-
-            feedJob?.cancel()
-            feedJob = viewModelScope.launch {
+        private fun openFeed() {
+            viewModelScope.launch {
                 val savedOptions = mediaFeedRepository.savedOptions(subject)
                 val feed = mediaFeedRepository.acquire(subject)
 
@@ -289,7 +278,7 @@ class MediaFeedViewModel
                 // thrown away.
                 feed.setFilter(feed.filter.value.withOptions(savedOptions.first()))
 
-                ensureSubjectIsNamed(subject)
+                ensureSubjectIsNamed()
                 loadNextPage()
 
                 // which listing is being browsed is shared between feeds, so this one can come back
@@ -368,7 +357,7 @@ class MediaFeedViewModel
          */
         fun setShowCategoryYear(showYear: Boolean) {
             viewModelScope.launch {
-                when (_subject.value) {
+                when (subject) {
                     is MediaFeedSubject.Place -> placePreferenceRepository.setShowCategoryYear(showYear)
                     else -> peoplePreferenceRepository.setShowCategoryYear(showYear)
                 }
@@ -377,18 +366,16 @@ class MediaFeedViewModel
 
         fun setShowCategoryTitle(showTitle: Boolean) {
             viewModelScope.launch {
-                when (_subject.value) {
+                when (subject) {
                     is MediaFeedSubject.Place -> placePreferenceRepository.setShowCategoryTitle(showTitle)
                     else -> peoplePreferenceRepository.setShowCategoryTitle(showTitle)
                 }
             }
         }
 
-        // saved rather than applied: what is saved comes back through the collection in [initState],
+        // saved rather than applied: what is saved comes back through the collection in [openFeed],
         // so the menu here and the settings screen are the one setting
         fun setFilters(filters: MediaFilters) {
-            val subject = _subject.value ?: return
-
             viewModelScope.launch {
                 mediaFeedRepository.saveFilters(subject, filters)
             }
@@ -397,8 +384,6 @@ class MediaFeedViewModel
         // saved as a flag, the same way as the filters.  the seed is drawn when it comes back, and
         // held for the life of the shuffle - see MediaFeedFilter for why it has to be
         fun setShuffled(isShuffled: Boolean) {
-            val subject = _subject.value ?: return
-
             viewModelScope.launch {
                 mediaFeedRepository.saveShuffled(subject, isShuffled)
             }
@@ -460,7 +445,7 @@ class MediaFeedViewModel
 
         // the name comes from a listing this screen may have been opened without: a cold start
         // restoring straight into a feed holds none of them yet
-        private fun ensureSubjectIsNamed(subject: MediaFeedSubject) {
+        private fun ensureSubjectIsNamed() {
             viewModelScope.launch {
                 when (subject) {
                     is MediaFeedSubject.Person -> peopleRepository.getPeople().collect { }

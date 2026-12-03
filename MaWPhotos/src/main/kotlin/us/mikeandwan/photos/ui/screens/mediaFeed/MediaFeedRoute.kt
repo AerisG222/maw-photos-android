@@ -55,16 +55,12 @@ fun EntryProviderScope<NavKey>.mediaFeed() {
 @Composable
 private fun MediaFeedRoute(
     subject: MediaFeedSubject,
-    vm: MediaFeedViewModel = hiltViewModel(),
+    vm: MediaFeedViewModel = hiltViewModel<MediaFeedViewModel, MediaFeedViewModel.Factory> { it.create(subject) },
 ) {
     val uiState by vm.uiState.collectAsStateWithLifecycle()
     val knownPlaces by vm.knownPlaces.collectAsStateWithLifecycle()
     val appActions = LocalMawAppActions.current
     val topBar = LocalEntryTopBar.current
-
-    LaunchedEffect(subject) {
-        vm.initState(subject)
-    }
 
     LaunchedEffect(uiState.title, subject, uiState.filters) {
         topBar.update(

@@ -2,9 +2,10 @@ package us.mikeandwan.photos.ui.screens.randomItem
 
 import androidx.lifecycle.viewModelScope
 import androidx.media3.datasource.HttpDataSource
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -24,16 +25,22 @@ import us.mikeandwan.photos.ui.screens.random.BaseRandomViewModel
 // how close to the end of what has been loaded the pager gets before the next page is asked for
 private const val PAGING_THRESHOLD = 4
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = RandomItemViewModel.Factory::class)
 class RandomItemViewModel
-    @Inject
+    @AssistedInject
     constructor(
+        @Assisted key: RandomItemNavKey,
         randomMediaRepository: RandomMediaRepository,
         randomPreferenceRepository: RandomPreferenceRepository,
         val videoPlayerDataSourceFactory: HttpDataSource.Factory,
         private val mediaListService: MediaListService,
     ) : BaseRandomViewModel(randomMediaRepository),
         MediaPagerActions by MediaListPagerActions(mediaListService) {
+        @AssistedFactory
+        interface Factory {
+            fun create(key: RandomItemNavKey): RandomItemViewModel
+        }
+
         val uiState: StateFlow<MediaPagerUiState>
 
         init {
@@ -61,13 +68,7 @@ class RandomItemViewModel
                         loadNextPage()
                     }
                 }.stateIn(viewModelScope, WhileSubscribed(5000), MediaPagerUiState())
-        }
 
-        fun reset() {
-            setActiveId(Uuid.NIL)
-        }
-
-        fun initState(id: Uuid) {
-            mediaListService.onAction(MediaListAction.SetActiveId(id))
+            mediaListService.onAction(MediaListAction.SetActiveId(key.mediaId))
         }
     }

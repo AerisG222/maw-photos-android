@@ -59,9 +59,7 @@ class CategoryViewModelTest {
     fun `a category opens narrowed by what was saved`() = runTest {
         preference.value = MediaPreference(filters = MediaFilters(favoritesOnly = true))
 
-        val vm = CategoryViewModel(categoryRepository, mediaPreferenceRepository, mockk(relaxed = true))
-
-        vm.initState(categoryId)
+        val vm = viewModel()
         advanceUntilIdle()
 
         assertEquals(listOf(favoriteVideo), vm.filteredMedia.value)
@@ -71,10 +69,9 @@ class CategoryViewModelTest {
     // filtered media
     @Test
     fun `filters narrow what the grid and the steps through it see`() = runTest {
-        val vm = CategoryViewModel(categoryRepository, mediaPreferenceRepository, mockk(relaxed = true))
+        val vm = viewModel()
         val subscription = backgroundScope.launch { vm.uiState.collect { } }
 
-        vm.initState(categoryId)
         advanceUntilIdle()
 
         assertEquals(listOf(photo, favoriteVideo), vm.filteredMedia.value)
@@ -99,4 +96,12 @@ class CategoryViewModelTest {
 
         subscription.cancel()
     }
+
+    private fun viewModel() =
+        CategoryViewModel(
+            CategoryNavKey(categoryId),
+            categoryRepository,
+            mediaPreferenceRepository,
+            mockk(relaxed = true),
+        )
 }
