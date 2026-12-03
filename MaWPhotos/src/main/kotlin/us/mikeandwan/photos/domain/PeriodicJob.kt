@@ -7,7 +7,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -16,10 +15,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-class PeriodicJob<T>(
+class PeriodicJob(
     doJob: Boolean = false,
     intervalMillis: Long = 3000,
-    private val func: () -> Flow<T>,
+    private val func: suspend () -> Unit,
 ) {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var job: Job? = null
@@ -61,7 +60,7 @@ class PeriodicJob<T>(
                         job = launch {
                             while (isActive) {
                                 delay(interval.milliseconds)
-                                func().collect { }
+                                func()
                             }
                         }
                     }

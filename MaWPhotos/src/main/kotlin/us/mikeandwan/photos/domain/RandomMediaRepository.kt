@@ -4,11 +4,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.MediaApiClient
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Media
@@ -39,53 +35,41 @@ class RandomMediaRepository
         val loadFailed = _loadFailed.asStateFlow()
 
         // leaves the listing alone: what the widget shows has nothing to do with the Random screen
-        fun fetch(count: Int) =
-            flow {
-                emit(ExternalCallStatus.Loading)
-
-                emit(
-                    apiErrorHandler.toCallStatus(api.getRandomMedia(count), ERR_MSG_FETCH) { media ->
-                        media.mapNotNull {
-                            it.toDomainMedia()
-                        }
-                    },
-                )
+        suspend fun fetch(count: Int): ExternalCallStatus<List<Media>> =
+            apiErrorHandler.toCallStatus(api.getRandomMedia(count), ERR_MSG_FETCH) { media ->
+                media.mapNotNull { it.toDomainMedia() }
             }
 
-        fun loadNextPage() =
-            flow {
-                if (_isLoadingNextPage.value || _loadFailed.value) {
-                    return@flow
+        // how it went is in media and loadFailed, which is where the screen reads it from
+        suspend fun loadNextPage() {
+            if (_isLoadingNextPage.value || _loadFailed.value) {
+                return
+            }
+
+            _isLoadingNextPage.update { true }
+
+            try {
+                when (val status = fetch(PAGE_SIZE)) {
+                    is ExternalCallStatus.Error -> {
+                        _loadFailed.update { true }
+                    }
+
+                    is ExternalCallStatus.Success -> {
+                        // every request draws from the whole library, so it can repeat something
+                        // already here - and a listing keyed by id cannot hold the same id twice
+                        _media.update { current -> (current + status.result).distinctBy { it.id } }
+                    }
                 }
-
-                _isLoadingNextPage.update { true }
-
-                try {
-                    emitAll(
-                        fetch(PAGE_SIZE).onEach { status ->
-                            if (status is ExternalCallStatus.Error) {
-                                _loadFailed.update { true }
-                            }
-
-                            if (status is ExternalCallStatus.Success) {
-                                // every request draws from the whole library, so it can repeat
-                                // something already here - and a listing keyed by id cannot hold
-                                // the same id twice
-                                _media.update { current -> (current + status.result).distinctBy { it.id } }
-                            }
-                        },
-                    )
-                } finally {
-                    _isLoadingNextPage.update { false }
-                }
+            } finally {
+                _isLoadingNextPage.update { false }
             }
+        }
 
-        fun retryNextPage() =
-            flow {
-                _loadFailed.update { false }
+        suspend fun retryNextPage() {
+            _loadFailed.update { false }
 
-                emitAll(loadNextPage())
-            }
+            loadNextPage()
+        }
 
         fun clear() {
             _media.update { emptyList() }

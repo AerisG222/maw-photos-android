@@ -5,13 +5,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import us.mikeandwan.photos.api.ConfigApiClient
 import us.mikeandwan.photos.database.MawDatabase
 import us.mikeandwan.photos.database.ScaleDao
+import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.UserStatus
 
 @Singleton
@@ -38,60 +36,34 @@ class ConfigRepository
             _userStatus.value = UserStatus.Unknown
         }
 
+        // the answer lands in userStatus, which is what everything that cares about it watches
         suspend fun getUserStatus() {
-            loadUserStatus().collect { }
-        }
-
-        private fun loadUserStatus() =
-            api.loadData(
-                apiCall = { api.getAccountStatus() },
-                onSuccess = { status ->
-                    val userStatus = if (status.status == "active") {
-                        UserStatus.Active(status.isAdmin)
-                    } else {
-                        UserStatus.Inactive
-                    }
-
-                    _userStatus.value = userStatus
-
-                    userStatus
-                },
-                errorMessage = ERR_MSG_ACCOUNT_STATUS,
-                apiErrorHandler,
-            )
-
-        fun getScales() =
-            flow {
-                val scales = scaleDao
-                    .getScales()
-                    .map { dbScales ->
-                        dbScales.map { it.toDomainScale() }
-                    }
-
-                if (scales.first().isEmpty()) {
-                    emit(emptyList())
-                    loadScales()
-                        .collect { }
+            apiErrorHandler.toCallStatus(api.getAccountStatus(), ERR_MSG_ACCOUNT_STATUS) { status ->
+                val userStatus = if (status.status == "active") {
+                    UserStatus.Active(status.isAdmin)
+                } else {
+                    UserStatus.Inactive
                 }
 
-                emitAll(scales)
+                _userStatus.value = userStatus
+            }
+        }
+
+        /**
+         * Fetches the scales when none have been saved yet - they are what every media file is
+         * filed under, so nothing else can be saved without them.
+         */
+        suspend fun ensureScales(): ExternalCallStatus<Unit> {
+            if (scaleDao.getScales().first().isNotEmpty()) {
+                return ExternalCallStatus.Success(Unit)
             }
 
-        private fun loadScales() =
-            api.loadData(
-                apiCall = { api.getScales() },
-                onSuccess = { scales ->
-                    val dbScales = scales.map { s -> s.toDatabaseScale() }
-
-                    db.withTransaction {
-                        scaleDao.upsert(dbScales)
-                    }
-
-                    scales
-                },
-                errorMessage = ERR_MSG_LOAD_SCALES,
-                apiErrorHandler,
-            )
+            return apiErrorHandler.toCallStatus(api.getScales(), ERR_MSG_LOAD_SCALES) { scales ->
+                db.withTransaction {
+                    scaleDao.upsert(scales.map { s -> s.toDatabaseScale() })
+                }
+            }
+        }
 
         fun us.mikeandwan.photos.api.Scale.toDatabaseScale(): us.mikeandwan.photos.database.Scale =
             us.mikeandwan.photos.database.Scale(

@@ -6,9 +6,7 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
@@ -82,24 +80,23 @@ class SearchRepository
         // accumulated cannot be kept, and whichever search is running starts over.  this applies
         // filters rather than saving them, so it runs when the saved ones change from either the
         // menu or the settings screen.
-        fun applyFilters(filters: MediaFilters) =
-            flow {
-                val query = searchRequest.value.query
+        suspend fun applyFilters(filters: MediaFilters) {
+            val query = searchRequest.value.query
 
-                if (filters != _filters.value) {
-                    _filters.update { filters }
-                    pager.reset()
+            if (filters != _filters.value) {
+                _filters.update { filters }
+                pager.reset()
 
-                    if (query.isNotBlank()) {
-                        emitAll(loadNextPage(query))
-                    }
+                if (query.isNotBlank()) {
+                    loadNextPage(query)
                 }
             }
+        }
 
-        fun performSearch(
+        suspend fun performSearch(
             query: String,
             searchSource: SearchSource,
-        ) = flow {
+        ) {
             val currentQuery = searchRequest.value.query
 
             if (query.isNotBlank() && !currentQuery.equals(query, true)) {
@@ -110,7 +107,7 @@ class SearchRepository
                 pager.reset()
                 _searchRequest.update { SearchRequest(query, searchSource) }
 
-                emitAll(loadNextPage(query))
+                loadNextPage(query)
 
                 if (searchResults.value.isNotEmpty()) {
                     addSearchHistory(query)
@@ -118,27 +115,25 @@ class SearchRepository
             }
         }
 
-        fun continueSearch() =
-            flow {
-                val query = searchRequest.value.query
+        suspend fun continueSearch() {
+            val query = searchRequest.value.query
 
-                if (query.isNotBlank() && hasMoreResults.value) {
-                    emitAll(loadNextPage(query))
-                }
+            if (query.isNotBlank() && hasMoreResults.value) {
+                loadNextPage(query)
             }
+        }
 
         // the first page failing leaves nothing that says there is more, so unlike continuing this
         // only needs there to be a search to go back to
-        fun retrySearch() =
-            flow {
-                val query = searchRequest.value.query
+        suspend fun retrySearch() {
+            val query = searchRequest.value.query
 
-                if (query.isNotBlank()) {
-                    emitAll(pager.retry { offset -> fetchPage(query, offset) })
-                }
+            if (query.isNotBlank()) {
+                pager.retry { offset -> fetchPage(query, offset) }
             }
+        }
 
-        private fun loadNextPage(query: String) = pager.loadNextPage { offset -> fetchPage(query, offset) }
+        private suspend fun loadNextPage(query: String) = pager.loadNextPage { offset -> fetchPage(query, offset) }
 
         private suspend fun fetchPage(
             query: String,

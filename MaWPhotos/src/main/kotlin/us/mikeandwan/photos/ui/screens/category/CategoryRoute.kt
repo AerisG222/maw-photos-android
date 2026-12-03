@@ -34,11 +34,6 @@ private fun CategoryRoute(
     val appActions = LocalMawAppActions.current
     val topBar = LocalEntryTopBar.current
 
-    // runs each time the grid comes back on screen - from the pager above it, say
-    LaunchedEffect(Unit) {
-        vm.refreshFromCache()
-    }
-
     LaunchedEffect(uiState.isLoading) {
         if (uiState.isLoading) {
             topBar.update(

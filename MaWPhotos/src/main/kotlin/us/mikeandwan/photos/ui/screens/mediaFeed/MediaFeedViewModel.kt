@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -159,10 +160,15 @@ class MediaFeedViewModel
      */
         private val placeChain = when (subject) {
             is MediaFeedSubject.Place -> {
-                placeRepository
-                    .getAncestors(subject.placeId)
-                    .filterIsInstance<ExternalCallStatus.Success<List<PlaceAncestor>>>()
-                    .map { it.result }
+                // a failure is simply never shown: the strip is a convenience over a feed that is
+                // already on screen
+                flow {
+                    val status = placeRepository.getAncestors(subject.placeId)
+
+                    if (status is ExternalCallStatus.Success) {
+                        emit(status.result)
+                    }
+                }
             }
 
             else -> {
@@ -303,19 +309,13 @@ class MediaFeedViewModel
             val feed = _feed.value ?: return
 
             viewModelScope.launch {
-                val listing = when {
+                when {
                     mediaFeedRepository.showCategories.value -> feed.loadNextPageOfCategories()
                     else -> feed.loadNextPage()
                 }
 
-                listing.collect { status ->
-                    if (status !is ExternalCallStatus.Loading) {
-                        _isLoading.update { false }
-                    }
-                }
-
-                // a call the repository declined - already loading, or nothing more to fetch -
-                // emits nothing at all, which must still clear the initial loading state
+                // however that went, including a call the feed declined - already loading, or
+                // nothing more to fetch - the first page is no longer being waited on
                 _isLoading.update { false }
             }
         }
@@ -326,12 +326,10 @@ class MediaFeedViewModel
             viewModelScope.launch {
                 _isLoading.update { true }
 
-                val listing = when {
+                when {
                     mediaFeedRepository.showCategories.value -> feed.retryLoadNextPageOfCategories()
                     else -> feed.retryLoadNextPage()
                 }
-
-                listing.collect { }
 
                 _isLoading.update { false }
             }
@@ -399,18 +397,14 @@ class MediaFeedViewModel
 
         fun toggleCategoryFavorite(category: Category) {
             viewModelScope.launch {
-                categoryRepository
-                    .setFavorite(category.id, !category.isFavorite)
-                    .filterIsInstance<ExternalCallStatus.Success<Category>>()
-                    .catch { e -> Timber.e(e) }
-                    // the answer describes the category on its own terms and knows nothing of the
-                    // person it was listed for, so only the flag that was asked to change is taken
-                    // from it - the count of their media in it is left as it was
-                    .collect { status ->
-                        _feed.value?.updateCategory(
-                            category.copy(isFavorite = status.result.isFavorite),
-                        )
-                    }
+                val status = categoryRepository.setFavorite(category.id, !category.isFavorite)
+
+                // the answer describes the category on its own terms and knows nothing of the
+                // person it was listed for, so only the flag that was asked to change is taken from
+                // it - the count of their media in it is left as it was
+                if (status is ExternalCallStatus.Success) {
+                    _feed.value?.updateCategory(category.copy(isFavorite = status.result.isFavorite))
+                }
             }
         }
 
@@ -448,13 +442,13 @@ class MediaFeedViewModel
         private fun ensureSubjectIsNamed() {
             viewModelScope.launch {
                 when (subject) {
-                    is MediaFeedSubject.Person -> peopleRepository.getPeople().collect { }
+                    is MediaFeedSubject.Person -> peopleRepository.getPeople()
 
-                    is MediaFeedSubject.Clan -> clanRepository.getClans().collect { }
+                    is MediaFeedSubject.Clan -> clanRepository.getClans()
 
                     // one place rather than a listing: the tree is drilled through a level at a
                     // time, so there is no one list a place is always found in
-                    is MediaFeedSubject.Place -> placeRepository.getPlace(subject.placeId).collect { }
+                    is MediaFeedSubject.Place -> placeRepository.getPlace(subject.placeId)
                 }
             }
         }

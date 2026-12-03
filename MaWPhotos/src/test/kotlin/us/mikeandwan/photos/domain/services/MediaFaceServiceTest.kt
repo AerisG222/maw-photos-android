@@ -1,5 +1,7 @@
 package us.mikeandwan.photos.domain.services
 
+import io.mockk.coVerify
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlin.uuid.Uuid
@@ -32,7 +34,7 @@ class MediaFaceServiceTest {
         peopleRepository = mockk(relaxed = true)
 
         every { peopleRepository.people } returns people
-        every { peopleRepository.getPeople(any()) } returns flowOf(ExternalCallStatus.Success(emptyList()))
+        coEvery { peopleRepository.getPeople(any()) } returns ExternalCallStatus.Success(emptyList())
 
         service = MediaFaceService(mediaFaceRepository, peopleRepository)
     }
@@ -43,10 +45,7 @@ class MediaFaceServiceTest {
         val mediaId = Uuid.random()
         val face = DetectedFace(Uuid.random(), Uuid.random(), 0.1f, 0.1f, 0.2f, 0.2f)
 
-        every { mediaFaceRepository.getFaces(mediaId) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Success(listOf(face)),
-        )
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns ExternalCallStatus.Success(listOf(face))
 
         // Act
         service.fetchFaces(mediaId)
@@ -67,8 +66,8 @@ class MediaFaceServiceTest {
         val personId = Uuid.random()
         val face = DetectedFace(Uuid.random(), personId, 0.1f, 0.1f, 0.2f, 0.2f)
 
-        every { mediaFaceRepository.getFaces(mediaId) } returns
-            flowOf(ExternalCallStatus.Success(listOf(face)))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns
+            ExternalCallStatus.Success(listOf(face))
 
         service.fetchFaces(mediaId)
         assertNull(service.faces.first()!!.highlights.first().name)
@@ -93,8 +92,8 @@ class MediaFaceServiceTest {
         val face = DetectedFace(Uuid.random(), null, 0.1f, 0.1f, 0.2f, 0.2f)
 
         people.value = listOf(Person(Uuid.random(), "Somebody Else", null, 3, false))
-        every { mediaFaceRepository.getFaces(mediaId) } returns
-            flowOf(ExternalCallStatus.Success(listOf(face)))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns
+            ExternalCallStatus.Success(listOf(face))
 
         // Act
         service.fetchFaces(mediaId)
@@ -115,14 +114,14 @@ class MediaFaceServiceTest {
         // Arrange
         val mediaId = Uuid.random()
 
-        every { mediaFaceRepository.getFaces(mediaId) } returns
-            flowOf(ExternalCallStatus.Success(emptyList()))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns
+            ExternalCallStatus.Success(emptyList())
 
         // Act
         service.fetchFaces(mediaId)
 
         // Assert
-        io.mockk.verify { peopleRepository.getPeople(any()) }
+        io.mockk.coVerify { peopleRepository.getPeople(any()) }
     }
 
     // a failure leaves nothing to draw rather than saying so - the boxes are an embellishment over
@@ -132,10 +131,7 @@ class MediaFaceServiceTest {
         // Arrange
         val mediaId = Uuid.random()
 
-        every { mediaFaceRepository.getFaces(mediaId) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Error("Error"),
-        )
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns ExternalCallStatus.Error("Error")
 
         // Act
         service.fetchFaces(mediaId)
@@ -149,10 +145,8 @@ class MediaFaceServiceTest {
         // Arrange
         val mediaId = Uuid.random()
 
-        every { mediaFaceRepository.getFaces(mediaId) } returns flowOf(
-            ExternalCallStatus.Success(
-                listOf(DetectedFace(Uuid.random(), null, 0.1f, 0.1f, 0.2f, 0.2f)),
-            ),
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns ExternalCallStatus.Success(
+            listOf(DetectedFace(Uuid.random(), null, 0.1f, 0.1f, 0.2f, 0.2f)),
         )
 
         service.fetchFaces(mediaId)

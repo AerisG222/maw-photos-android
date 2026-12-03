@@ -46,6 +46,7 @@ import us.mikeandwan.photos.domain.PeopleRepository
 import us.mikeandwan.photos.domain.PlaceRepository
 import us.mikeandwan.photos.domain.RandomMediaRepository
 import us.mikeandwan.photos.domain.SearchRepository
+import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Person
 import us.mikeandwan.photos.domain.models.UserStatus
 import us.mikeandwan.photos.ui.screens.upload.UploadNavKey
@@ -271,28 +272,22 @@ class MawPhotosAppViewModel
         private fun bootstrapAppData() {
             viewModelScope.launch(Dispatchers.IO) {
                 try {
-                    val loaded = withTimeoutOrNull(10_000.milliseconds) {
-                        configRepository.getScales().first { it.isNotEmpty() }
+                    val scales = withTimeoutOrNull(10_000.milliseconds) {
+                        configRepository.ensureScales()
                     }
 
-                    if (loaded == null) {
-                        errorRepository.logError("MawPhotosAppViewModel: Scales did not load within timeout")
+                    if (scales !is ExternalCallStatus.Success) {
+                        errorRepository.logError("MawPhotosAppViewModel: Scales did not load")
                     }
 
-                    val years = categoryRepository.getYears().first()
-
-                    if (years.isEmpty()) {
-                        categoryRepository.loadYears(null).collect { }
+                    if (categoryRepository.getYears().first().isEmpty()) {
+                        categoryRepository.loadYears(null)
                     }
 
-                    val finalYears = categoryRepository.getYears().first()
-                    val targetYear = finalYears.maxOrNull()
+                    val targetYear = categoryRepository.getYears().first().maxOrNull()
 
-                    if (targetYear != null) {
-                        val cats = categoryRepository.getCategories(targetYear).first()
-                        if (cats.isEmpty()) {
-                            categoryRepository.loadCategories(targetYear).collect { /* no-op */ }
-                        }
+                    if (targetYear != null && categoryRepository.getCategories(targetYear).first().isEmpty()) {
+                        categoryRepository.loadCategories(targetYear)
                     }
                 } catch (e: CancellationException) {
                     // a cancelled caller has to stop, not carry on as though this had merely failed

@@ -5,7 +5,6 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import java.net.HttpURLConnection
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,7 +33,7 @@ class ClanRepositoryTest {
         coEvery { api.getClans() } returns
             ApiResult.Success(listOf(apiClan(name = "Wolves"), apiClan(name = "Bears")))
 
-        repository.getClans().toList()
+        repository.getClans()
 
         assertEquals(listOf("Bears", "Wolves"), repository.clans.value.map { it.name })
     }
@@ -43,9 +42,9 @@ class ClanRepositoryTest {
     fun `a caller with no clans yet is not an error`() = runTest {
         coEvery { api.getClans() } returns ApiResult.Empty
 
-        val statuses = repository.getClans().toList()
+        val status = repository.getClans()
 
-        assertTrue(statuses.last() is ExternalCallStatus.Success)
+        assertTrue(status is ExternalCallStatus.Success)
         coVerify(exactly = 0) { apiErrorHandler.handleEmpty(any(), any()) }
     }
 
@@ -54,7 +53,7 @@ class ClanRepositoryTest {
         coEvery { api.getClans() } returns ApiResult.Success(listOf(apiClan(name = "Bears")))
         coEvery { api.createClan("Ants", any()) } returns ApiResult.Success(apiClan(name = "Ants"))
 
-        repository.getClans().toList()
+        repository.getClans()
 
         val result = repository.createClan("Ants", listOf(Uuid.random()))
 
@@ -106,7 +105,7 @@ class ClanRepositoryTest {
         coEvery { api.getClans() } returns ApiResult.Success(listOf(clan))
         coEvery { api.deleteClan(clan.id) } returns ApiResult.Empty
 
-        repository.getClans().toList()
+        repository.getClans()
 
         assertTrue(repository.deleteClan(clan.id))
         assertTrue(repository.clans.value.isEmpty())
@@ -121,7 +120,7 @@ class ClanRepositoryTest {
             ApiResult.Error("gone", HttpURLConnection.HTTP_NOT_FOUND)
         coEvery { apiErrorHandler.handleError(any(), any()) } returns ExternalCallStatus.Error("gone")
 
-        repository.getClans().toList()
+        repository.getClans()
 
         assertEquals(false, repository.deleteClan(clan.id))
         assertEquals(1, repository.clans.value.size)

@@ -4,7 +4,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,18 +32,17 @@ class PeopleRepositoryTest {
 
         coEvery { api.getPeople() } returns ApiResult.Success(listOf(person))
 
-        val statuses = repository.getPeople().toList()
-        val loaded = statuses.last() as ExternalCallStatus.Success
+        val status = repository.getPeople()
+        val loaded = status as ExternalCallStatus.Success
 
         assertEquals(1, loaded.result.size)
         assertEquals("Alice", loaded.result.first().name)
         assertEquals(loaded.result, repository.people.value)
 
         // a second read is answered from the cache rather than the api
-        val cached = repository.getPeople().toList()
+        val cached = repository.getPeople()
 
-        assertEquals(1, cached.size)
-        assertTrue(cached.single() is ExternalCallStatus.Success)
+        assertEquals(loaded, cached)
         coVerify(exactly = 1) { api.getPeople() }
     }
 
@@ -52,8 +50,8 @@ class PeopleRepositoryTest {
     fun `getPeople refetches when forced`() = runTest {
         coEvery { api.getPeople() } returns ApiResult.Success(listOf(apiPerson()))
 
-        repository.getPeople().toList()
-        repository.getPeople(forceRefresh = true).toList()
+        repository.getPeople()
+        repository.getPeople(forceRefresh = true)
 
         coVerify(exactly = 2) { api.getPeople() }
     }
@@ -66,7 +64,7 @@ class PeopleRepositoryTest {
         coEvery { api.setPersonFavorite(person.id, true) } returns
             ApiResult.Success(person.copy(isFavorite = true))
 
-        repository.getPeople().toList()
+        repository.getPeople()
 
         val result = repository.setIsFavorite(repository.people.value.single(), true)
 
@@ -82,7 +80,7 @@ class PeopleRepositoryTest {
         coEvery { api.setPersonFavorite(person.id, false) } returns ApiResult.Error("nope", 500)
         coEvery { apiErrorHandler.handleError(any(), any()) } returns ExternalCallStatus.Error("nope")
 
-        repository.getPeople().toList()
+        repository.getPeople()
 
         val result = repository.setIsFavorite(repository.people.value.single(), false)
 

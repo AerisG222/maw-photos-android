@@ -4,9 +4,6 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonElement
 import us.mikeandwan.photos.domain.MediaRepository
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
@@ -22,10 +19,6 @@ class MediaExifService
         val exif = _exif.asStateFlow()
 
         suspend fun fetchExifDetails(media: Media) {
-            _exif.value = mediaRepository
-                .getExifData(media.id)
-                .filterIsInstance<ExternalCallStatus.Success<JsonElement>>()
-                .map { it.result }
-                .firstOrNull()
+            _exif.value = (mediaRepository.getExifData(media.id) as? ExternalCallStatus.Success<JsonElement>)?.result
         }
     }

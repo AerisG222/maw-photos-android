@@ -3,31 +3,34 @@ package us.mikeandwan.photos.ui.screens.category
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.models.Category
-import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.models.MediaFilters
 import us.mikeandwan.photos.domain.models.filteredBy
 
+/**
+ * One category and its media, read from the repository rather than copied out of it - so the grid
+ * and the pager over the same category are looking at the one list, and a favorite toggled in
+ * either is already true in the other.
+ */
 abstract class BaseCategoryViewModel(
     private val categoryRepository: CategoryRepository,
+    categoryId: Uuid,
 ) : ViewModel() {
-    private val _category = MutableStateFlow<Category?>(null)
-    val category = _category.asStateFlow()
+    val category = categoryRepository
+        .getCategory(categoryId)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _media = MutableStateFlow<List<Media>>(emptyList())
-    val media = _media.asStateFlow()
+    val media = categoryRepository
+        .getMedia(categoryId)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _filters = MutableStateFlow(MediaFilters())
     val filters = _filters.asStateFlow()
@@ -37,67 +40,16 @@ abstract class BaseCategoryViewModel(
     val filteredMedia = combine(media, filters) { media, filters -> media.filteredBy(filters) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    private var categoryJob: Job? = null
-    private var mediaJob: Job? = null
+    init {
+        viewModelScope.launch { categoryRepository.ensureCategory(categoryId) }
+        viewModelScope.launch { categoryRepository.loadMedia(categoryId) }
+    }
 
     protected fun applyFilters(filters: MediaFilters) {
         _filters.update { filters }
     }
 
     protected fun updateMedia(updated: Media) {
-        _media.update { currentList ->
-            val index = currentList.indexOfFirst { it.id == updated.id }
-
-            if (index < 0) {
-                currentList
-            } else {
-                currentList.toMutableList().also { it[index] = updated }
-            }
-        }
-
-        categoryRepository.tryUpdateCache(updated)
-    }
-
-    fun loadCategory(categoryId: Uuid) {
-        if (category.value?.id == categoryId) {
-            return
-        }
-
-        _category.update { null }
-        _media.update { emptyList() }
-
-        categoryJob?.cancel()
-        categoryJob = viewModelScope.launch {
-            categoryRepository
-                .getCategory(categoryId)
-                .collect { newCategory -> _category.update { newCategory } }
-        }
-    }
-
-    /**
-     * Picks up what changed in the repository's copy while this was off screen - a favorite toggled
-     * in the pager over this category is written there rather than here.
-     *
-     * Nothing to do before the first load has arrived: that load is the repository's copy.
-     */
-    fun refreshFromCache() {
-        val categoryId = category.value?.id ?: return
-
-        if (media.value.isNotEmpty()) {
-            categoryRepository.getCachedMedia(categoryId)?.let { cached ->
-                _media.update { cached }
-            }
-        }
-    }
-
-    fun loadMedia(categoryId: Uuid) {
-        mediaJob?.cancel()
-        mediaJob = viewModelScope.launch {
-            categoryRepository
-                .getMedia(categoryId)
-                .filterIsInstance<ExternalCallStatus.Success<List<Media>>>()
-                .map { it.result }
-                .collect { newMedia -> _media.update { newMedia } }
-        }
+        categoryRepository.updateMedia(updated)
     }
 }

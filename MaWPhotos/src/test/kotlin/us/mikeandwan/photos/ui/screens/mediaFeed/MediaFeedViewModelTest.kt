@@ -147,17 +147,17 @@ class MediaFeedViewModelTest {
         }
 
         every { peopleRepository.people } returns MutableStateFlow(listOf(person))
-        every { peopleRepository.getPeople(any()) } returns
-            flowOf(ExternalCallStatus.Success(listOf(person)))
+        coEvery { peopleRepository.getPeople(any()) } returns
+            ExternalCallStatus.Success(listOf(person))
         every { categoryPreferenceRepository.getCategoryPreference() } returns
             flowOf(CategoryPreference())
         // the real repository caches what it reads, which is where a place feed takes its name
         // from - see the note on the title flow
         every { placeRepository.placesById } returns MutableStateFlow(mapOf(placeId to boston))
-        every { placeRepository.getPlace(any()) } returns
-            flowOf(ExternalCallStatus.Success(boston))
-        every { placeRepository.getAncestors(any()) } returns
-            flowOf(ExternalCallStatus.Success(bostonChain))
+        coEvery { placeRepository.getPlace(any()) } returns
+            ExternalCallStatus.Success(boston)
+        coEvery { placeRepository.getAncestors(any()) } returns
+            ExternalCallStatus.Success(bostonChain)
         // the category labels are read from whichever area the subject belongs to, and a relaxed
         // mock answers with a flow that never emits - which would leave the whole state waiting
         every { peoplePreferenceRepository.getPeoplePreference() } returns flowOf(PeoplePreference())
@@ -618,8 +618,8 @@ class MediaFeedViewModelTest {
         val category = feed().categories.value.single()
 
         // the answer describes the category on its own terms, and carries no count
-        every { categoryRepository.setFavorite(category.id, true) } returns
-            flowOf(ExternalCallStatus.Success(category.copy(isFavorite = true, mediaCount = null)))
+        coEvery { categoryRepository.setFavorite(category.id, true) } returns
+            ExternalCallStatus.Success(category.copy(isFavorite = true, mediaCount = null))
 
         // Act
         vm.toggleCategoryFavorite(category)

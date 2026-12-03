@@ -6,7 +6,6 @@ import io.mockk.mockk
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -45,8 +44,8 @@ class RandomMediaRepositoryTest {
             ApiResult.Success(listOf(media(), repeated)),
         )
 
-        repository.loadNextPage().toList()
-        repository.loadNextPage().toList()
+        repository.loadNextPage()
+        repository.loadNextPage()
 
         assertEquals(3, repository.media.value.size)
         assertEquals(3, repository.media.value.distinctBy { it.id }.size)
@@ -58,8 +57,8 @@ class RandomMediaRepositoryTest {
 
         coEvery { api.getRandomMedia(any()) } coAnswers { page.await() }
 
-        val first = launch { repository.loadNextPage().toList() }
-        val second = launch { repository.loadNextPage().toList() }
+        val first = launch { repository.loadNextPage() }
+        val second = launch { repository.loadNextPage() }
         runCurrent()
 
         page.complete(ApiResult.Success(listOf(media())))
@@ -73,8 +72,8 @@ class RandomMediaRepositoryTest {
     fun `the next page can be asked for once the last has landed`() = runTest {
         coEvery { api.getRandomMedia(any()) } answers { ApiResult.Success(listOf(media())) }
 
-        repository.loadNextPage().toList()
-        repository.loadNextPage().toList()
+        repository.loadNextPage()
+        repository.loadNextPage()
 
         assertEquals(2, repository.media.value.size)
     }
@@ -84,9 +83,9 @@ class RandomMediaRepositoryTest {
     fun `a one-off fetch answers with media but leaves the listing alone`() = runTest {
         coEvery { api.getRandomMedia(1) } returns ApiResult.Success(listOf(media()))
 
-        val statuses = repository.fetch(1).toList()
+        val status = repository.fetch(1)
 
-        assertTrue(statuses.last() is ExternalCallStatus.Success)
+        assertTrue(status is ExternalCallStatus.Success)
         assertEquals(0, repository.media.value.size)
     }
 
@@ -97,13 +96,13 @@ class RandomMediaRepositoryTest {
             ApiResult.Success(listOf(media())),
         )
 
-        repository.loadNextPage().toList()
+        repository.loadNextPage()
         assertTrue(repository.loadFailed.value)
 
-        repository.loadNextPage().toList()
+        repository.loadNextPage()
         coVerify(exactly = 1) { api.getRandomMedia(any()) }
 
-        repository.retryNextPage().toList()
+        repository.retryNextPage()
         assertFalse(repository.loadFailed.value)
         assertEquals(1, repository.media.value.size)
     }

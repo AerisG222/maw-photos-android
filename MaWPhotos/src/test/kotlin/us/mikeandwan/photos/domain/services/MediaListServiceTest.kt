@@ -406,8 +406,8 @@ class MediaListServiceTest {
         val media = Media(id = mediaId, categoryId = Uuid.random(), type = MediaType.Photo, isFavorite = false)
 
         mediaPreference.value = MediaPreference(showFaceHighlights = true)
-        every { mediaFaceRepository.getFaces(mediaId) } returns
-            flowOf(ExternalCallStatus.Success(listOf(face)))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns
+            ExternalCallStatus.Success(listOf(face))
 
         service.initialize(MutableStateFlow(listOf(media)), MutableStateFlow(5000L))
 
@@ -432,7 +432,7 @@ class MediaListServiceTest {
         service.onAction(MediaListAction.SetActiveId(mediaId))
 
         // Assert
-        verify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
+        coVerify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
         assertTrue(service.state.value.facesToHighlight.isEmpty())
     }
 
@@ -452,7 +452,7 @@ class MediaListServiceTest {
         service.onAction(MediaListAction.SetActiveId(mediaId))
 
         // Assert
-        verify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
+        coVerify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
         assertTrue(service.state.value.facesToHighlight.isEmpty())
     }
 
@@ -464,7 +464,7 @@ class MediaListServiceTest {
         val media = Media(id = mediaId, categoryId = Uuid.random(), type = MediaType.Photo, isFavorite = false)
 
         mediaPreference.value = MediaPreference(showFaceHighlights = true)
-        every { mediaFaceRepository.getFaces(mediaId) } returns flowOf(ExternalCallStatus.Success(faces))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns ExternalCallStatus.Success(faces)
 
         service.initialize(MutableStateFlow(listOf(media)), MutableStateFlow(5000L))
         service.onAction(MediaListAction.SetActiveId(mediaId))
@@ -487,7 +487,7 @@ class MediaListServiceTest {
         val media = Media(id = mediaId, categoryId = Uuid.random(), type = MediaType.Photo, isFavorite = false)
 
         mediaPreference.value = MediaPreference(showFaceHighlights = true)
-        every { mediaFaceRepository.getFaces(mediaId) } returns flowOf(ExternalCallStatus.Success(faces))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns ExternalCallStatus.Success(faces)
 
         service.initialize(MutableStateFlow(listOf(media)), MutableStateFlow(5000L))
         service.onAction(MediaListAction.SetActiveId(mediaId))
@@ -508,7 +508,7 @@ class MediaListServiceTest {
         val media = Media(id = mediaId, categoryId = Uuid.random(), type = MediaType.Photo, isFavorite = false)
 
         mediaPreference.value = MediaPreference(showFaceHighlights = false)
-        every { mediaFaceRepository.getFaces(mediaId) } returns flowOf(ExternalCallStatus.Success(faces))
+        coEvery { mediaFaceRepository.getFaces(mediaId) } returns ExternalCallStatus.Success(faces)
 
         service.initialize(MutableStateFlow(listOf(media)), MutableStateFlow(5000L))
         service.onAction(MediaListAction.SetActiveId(mediaId))
@@ -535,7 +535,7 @@ class MediaListServiceTest {
         service.onAction(MediaListAction.FetchFaces)
 
         // Assert
-        verify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
+        coVerify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
     }
 
     @Test
@@ -545,8 +545,8 @@ class MediaListServiceTest {
         val media = Media(id = mediaId, categoryId = Uuid.random(), type = MediaType.Photo, isFavorite = false)
         val place = Place(Uuid.random(), null, PlaceKind.Country, "United States", 3, null, 1)
 
-        every { placeRepository.getMediaPlaces(mediaId) } returns
-            flowOf(ExternalCallStatus.Success(listOf(place)))
+        coEvery { placeRepository.getMediaPlaces(mediaId) } returns
+            ExternalCallStatus.Success(listOf(place))
 
         service.initialize(MutableStateFlow(listOf(media)), MutableStateFlow(5000L))
         service.onAction(MediaListAction.SetActiveId(mediaId))
@@ -724,7 +724,7 @@ class MediaListServiceTest {
         service.onAction(MediaListAction.SetActiveId(mediaId))
 
         // Assert
-        verify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
+        coVerify(exactly = 0) { mediaFaceRepository.getFaces(any()) }
     }
 
     @After

@@ -1,5 +1,7 @@
 package us.mikeandwan.photos.domain.services
 
+import io.mockk.coVerify
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -47,10 +49,7 @@ class MediaCommentServiceTest {
             )
         )
 
-        every { mediaRepository.getComments(mediaId) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Success(expectedComments)
-        )
+        coEvery { mediaRepository.getComments(mediaId) } returns ExternalCallStatus.Success(expectedComments)
 
         // Act
         service.fetchCommentDetails(media)
@@ -70,10 +69,7 @@ class MediaCommentServiceTest {
             isFavorite = false
         )
 
-        every { mediaRepository.getComments(mediaId) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Error("Error")
-        )
+        coEvery { mediaRepository.getComments(mediaId) } returns ExternalCallStatus.Error("Error")
 
         // Act
         service.fetchCommentDetails(media)
@@ -101,17 +97,14 @@ class MediaCommentServiceTest {
             body = commentText
         )
 
-        every { mediaRepository.addComment(mediaId, commentText) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Success(newComment)
-        )
+        coEvery { mediaRepository.addComment(mediaId, commentText) } returns ExternalCallStatus.Success(newComment)
 
         // Act
         service.addComment(media, commentText)
 
         // Assert
         assertEquals(listOf(newComment), service.comments.value)
-        verify { mediaRepository.addComment(mediaId, commentText) }
+        coVerify { mediaRepository.addComment(mediaId, commentText) }
     }
 
     @Test
@@ -130,6 +123,6 @@ class MediaCommentServiceTest {
 
         // Assert
         assertEquals(emptyList<Comment>(), service.comments.value)
-        verify(exactly = 0) { mediaRepository.addComment(any(), any()) }
+        coVerify(exactly = 0) { mediaRepository.addComment(any(), any()) }
     }
 }

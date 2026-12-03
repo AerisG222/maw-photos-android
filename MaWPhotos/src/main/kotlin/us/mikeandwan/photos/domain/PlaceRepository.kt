@@ -7,12 +7,12 @@ import javax.inject.Singleton
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.PlaceApiClient
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Place
+import us.mikeandwan.photos.domain.models.PlaceAncestor
 import us.mikeandwan.photos.domain.models.broadestFirst
 
 /**
@@ -64,31 +64,25 @@ class PlaceRepository
         private val cachedMediaPlaces = LruCache<Uuid, List<Place>>(MEDIA_PLACES_CACHE_SIZE)
 
         /** One level of the tree - the countries when [parentId] is null. */
-        fun getPlaces(parentId: Uuid? = null) =
-            flow {
-                emit(ExternalCallStatus.Loading)
+        suspend fun getPlaces(parentId: Uuid? = null): ExternalCallStatus<List<Place>> =
+            apiErrorHandler.toCallStatus(
+                api.getPlaces(parentId),
+                ERR_MSG_LOAD_PLACES,
+                // a body-less success.  an empty listing normally arrives as an empty array and
+                // lands below as a success with no rows, which at the bottom of the tree is the
+                // ordinary answer rather than a failure - this is the same thing said
+                // differently.
+                onEmpty = { emptyList() },
+            ) { result ->
+                val places = result.map { it.toDomainPlace() }
 
-                val status = apiErrorHandler.toCallStatus(
-                    api.getPlaces(parentId),
-                    ERR_MSG_LOAD_PLACES,
-                    // a body-less success.  an empty listing normally arrives as an empty array and
-                    // lands below as a success with no rows, which at the bottom of the tree is the
-                    // ordinary answer rather than a failure - this is the same thing said
-                    // differently.
-                    onEmpty = { emptyList() },
-                ) { result ->
-                    val places = result.map { it.toDomainPlace() }
+                cache(places)
 
-                    cache(places)
-
-                    if (parentId == null) {
-                        _countries.update { places }
-                    }
-
-                    places
+                if (parentId == null) {
+                    _countries.update { places }
                 }
 
-                emit(status)
+                places
             }
 
         /**
@@ -97,30 +91,26 @@ class PlaceRepository
          * A 404 is a place the caller may see nothing at, or one a merge has since folded away -
          * the API does not tell those apart on purpose, and neither does this.
          */
-        fun getPlace(placeId: Uuid) =
-            flow {
-                emit(ExternalCallStatus.Loading)
-
-                when (val result = api.getPlace(placeId)) {
-                    is ApiResult.Error -> {
-                        if (result.errorCode == HttpURLConnection.HTTP_NOT_FOUND) {
-                            emit(ExternalCallStatus.Error(ERR_MSG_LOAD_PLACE))
-                        } else {
-                            emit(apiErrorHandler.handleError(result, ERR_MSG_LOAD_PLACE))
-                        }
+        suspend fun getPlace(placeId: Uuid): ExternalCallStatus<Place> =
+            when (val result = api.getPlace(placeId)) {
+                is ApiResult.Error -> {
+                    if (result.errorCode == HttpURLConnection.HTTP_NOT_FOUND) {
+                        ExternalCallStatus.Error(ERR_MSG_LOAD_PLACE)
+                    } else {
+                        apiErrorHandler.handleError(result, ERR_MSG_LOAD_PLACE)
                     }
+                }
 
-                    is ApiResult.Empty -> {
-                        emit(ExternalCallStatus.Error(ERR_MSG_LOAD_PLACE))
-                    }
+                is ApiResult.Empty -> {
+                    ExternalCallStatus.Error(ERR_MSG_LOAD_PLACE)
+                }
 
-                    is ApiResult.Success -> {
-                        val place = result.result.toDomainPlace()
+                is ApiResult.Success -> {
+                    val place = result.result.toDomainPlace()
 
-                        cache(listOf(place))
+                    cache(listOf(place))
 
-                        emit(ExternalCallStatus.Success(place))
-                    }
+                    ExternalCallStatus.Success(place)
                 }
             }
 
@@ -134,38 +124,31 @@ class PlaceRepository
          * Sorted here rather than left to the caller, so the card and anything else that comes to
          * read this agree on an order the API does not promise.
          */
-        fun getMediaPlaces(mediaId: Uuid) =
-            flow {
-                cachedMediaPlaces[mediaId]?.let {
-                    emit(ExternalCallStatus.Success(it))
-
-                    return@flow
-                }
-
-                emit(ExternalCallStatus.Loading)
-
-                val status = apiErrorHandler.toCallStatus(
-                    api.getMediaPlaces(mediaId),
-                    ERR_MSG_LOAD_MEDIA_PLACES,
-                    // a media item nobody geocoded answers with an empty array, which lands below.
-                    // a body-less success says the same thing differently, and caching it stops the
-                    // pager asking again every time it comes back to the item.
-                    onEmpty = {
-                        emptyList<Place>().also { cachedMediaPlaces.put(mediaId, it) }
-                    },
-                ) { result ->
-                    val places = result
-                        .map { it.toDomainPlace() }
-                        .sortedWith(broadestFirst)
-
-                    cache(places)
-                    cachedMediaPlaces.put(mediaId, places)
-
-                    places
-                }
-
-                emit(status)
+        suspend fun getMediaPlaces(mediaId: Uuid): ExternalCallStatus<List<Place>> {
+            cachedMediaPlaces[mediaId]?.let {
+                return ExternalCallStatus.Success(it)
             }
+
+            return apiErrorHandler.toCallStatus(
+                api.getMediaPlaces(mediaId),
+                ERR_MSG_LOAD_MEDIA_PLACES,
+                // a media item nobody geocoded answers with an empty array, which lands below.
+                // a body-less success says the same thing differently, and caching it stops the
+                // pager asking again every time it comes back to the item.
+                onEmpty = {
+                    emptyList<Place>().also { cachedMediaPlaces.put(mediaId, it) }
+                },
+            ) { result ->
+                val places = result
+                    .map { it.toDomainPlace() }
+                    .sortedWith(broadestFirst)
+
+                cache(places)
+                cachedMediaPlaces.put(mediaId, places)
+
+                places
+            }
+        }
 
         /**
          * The chain of places above and including one, country first.
@@ -173,24 +156,20 @@ class PlaceRepository
          * Its own read rather than something walked up through [placesById]: a browse restored into
          * the middle of the tree holds none of the levels above it, and this always answers whole.
          */
-        fun getAncestors(placeId: Uuid) =
-            flow {
-                emit(ExternalCallStatus.Loading)
+        suspend fun getAncestors(placeId: Uuid): ExternalCallStatus<List<PlaceAncestor>> =
+            when (val result = api.getPlaceAncestors(placeId)) {
+                is ApiResult.Error -> {
+                    // the strip is a convenience over a place that is already on screen, so a
+                    // failure to draw it is not worth a message of its own
+                    ExternalCallStatus.Error(result.error, result.exception)
+                }
 
-                when (val result = api.getPlaceAncestors(placeId)) {
-                    is ApiResult.Error -> {
-                        // the strip is a convenience over a place that is already on screen, so a
-                        // failure to draw it is not worth a message of its own
-                        emit(ExternalCallStatus.Error(result.error, result.exception))
-                    }
+                is ApiResult.Empty -> {
+                    ExternalCallStatus.Success(emptyList())
+                }
 
-                    is ApiResult.Empty -> {
-                        emit(ExternalCallStatus.Success(emptyList()))
-                    }
-
-                    is ApiResult.Success -> {
-                        emit(ExternalCallStatus.Success(result.result.map { it.toDomainPlaceAncestor() }))
-                    }
+                is ApiResult.Success -> {
+                    ExternalCallStatus.Success(result.result.map { it.toDomainPlaceAncestor() })
                 }
             }
 

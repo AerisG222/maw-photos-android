@@ -53,15 +53,15 @@ class PeopleViewModelTest {
         clanRepository = mockk(relaxed = true)
 
         every { peopleRepository.people } returns MutableStateFlow(listOf(carol, alice, bob))
-        every { peopleRepository.getPeople(any()) } returns
-            flowOf(ExternalCallStatus.Success(listOf(carol, alice, bob)))
+        coEvery { peopleRepository.getPeople(any()) } returns
+            ExternalCallStatus.Success(listOf(carol, alice, bob))
         every { peoplePreferenceRepository.getPeoplePreference() } returns preference
         coEvery { peoplePreferenceRepository.setFilters(any()) } answers {
             preference.value = preference.value.copy(filters = firstArg())
         }
         every { clanRepository.clans } returns clans
-        every { clanRepository.getClans(any()) } returns
-            flowOf(ExternalCallStatus.Success(emptyList()))
+        coEvery { clanRepository.getClans(any()) } returns
+            ExternalCallStatus.Success(emptyList())
     }
 
     @After

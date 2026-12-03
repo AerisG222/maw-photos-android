@@ -35,7 +35,7 @@ class CategoryViewModel
         categoryRepository: CategoryRepository,
         private val mediaPreferenceRepository: MediaPreferenceRepository,
         private val mediaFavoriteService: MediaFavoriteService,
-    ) : BaseCategoryViewModel(categoryRepository) {
+    ) : BaseCategoryViewModel(categoryRepository, key.categoryId) {
         @AssistedFactory
         interface Factory {
             fun create(key: CategoryNavKey): CategoryViewModel
@@ -66,9 +66,6 @@ class CategoryViewModel
                     .getMediaPreference()
                     .collect { applyFilters(it.filters) }
             }
-
-            loadCategory(key.categoryId)
-            loadMedia(key.categoryId)
         }
 
         // saved rather than applied: what is saved comes back through the collection above, so the

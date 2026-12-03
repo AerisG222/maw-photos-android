@@ -4,12 +4,9 @@ import java.net.HttpURLConnection
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.SearchResults
-import us.mikeandwan.photos.domain.models.ExternalCallStatus
 
 /**
  * A listing the API answers a page at a time, accumulated as the user scrolls.
@@ -69,67 +66,66 @@ internal class ListingPager<TApi, TDomain>(
      *
      * The request is a parameter rather than something held here because which one answers depends
      * on the subject and filter the feed is pointed at when the page is asked for.
+     *
+     * Answers nothing: how it went is in [items], [hasMore] and [loadFailed], which is where the
+     * screen reads it from - and a call declined because a page is already on its way, or because
+     * there is no more, has nothing to say anyway.
      */
-    fun loadNextPage(fetch: suspend (offset: Int) -> ApiResult<SearchResults<TApi>>) =
-        flow {
-            if (_isLoading.value || _loadFailed.value || (hasLoadedAPage && !_hasMore.value)) {
-                return@flow
+    suspend fun loadNextPage(fetch: suspend (offset: Int) -> ApiResult<SearchResults<TApi>>) {
+        if (_isLoading.value || _loadFailed.value || (hasLoadedAPage && !_hasMore.value)) {
+            return
+        }
+
+        _isLoading.update { true }
+        val generationAsked = generation
+
+        try {
+            val result = fetch(nextOffset)
+
+            // the listing started over while this was in flight, so what came back answers a
+            // question nobody is asking any more
+            if (generationAsked != generation) {
+                return
             }
 
-            _isLoading.update { true }
-            val generationAsked = generation
-            emit(ExternalCallStatus.Loading)
-
-            try {
-                val result = fetch(nextOffset)
-
-                // the listing started over while this was in flight, so what came back answers a
-                // question nobody is asking any more
-                if (generationAsked != generation) {
-                    return@flow
+            when (result) {
+                is ApiResult.Success -> {
+                    handleResults(result.result)
                 }
 
-                when (result) {
-                    is ApiResult.Success -> {
-                        emit(handleResults(result.result))
-                    }
-
-                    // an empty listing answers 404 rather than an empty first page - see the notes
-                    // on GetPersonMedia in maw-media.  a person the caller cannot see answers the
-                    // same way on purpose, so both land here as simply nothing to show.
-                    is ApiResult.Error -> {
-                        if (result.errorCode == HttpURLConnection.HTTP_NOT_FOUND) {
-                            _hasMore.update { false }
-
-                            emit(ExternalCallStatus.Success(emptyList()))
-                        } else {
-                            _loadFailed.update { true }
-
-                            emit(apiErrorHandler.handleError(result, errorMessage))
-                        }
-                    }
-
-                    is ApiResult.Empty -> {
+                // an empty listing answers 404 rather than an empty first page - see the notes on
+                // GetPersonMedia in maw-media.  a person the caller cannot see answers the same way
+                // on purpose, so both land here as simply nothing to show.
+                is ApiResult.Error -> {
+                    if (result.errorCode == HttpURLConnection.HTTP_NOT_FOUND) {
+                        _hasMore.update { false }
+                    } else {
                         _loadFailed.update { true }
 
-                        emit(apiErrorHandler.handleEmpty(result, errorMessage))
+                        apiErrorHandler.handleError(result, errorMessage)
                     }
                 }
-            } finally {
-                // a superseded request leaves the flag to whichever request replaced it
-                if (generationAsked == generation) {
-                    _isLoading.update { false }
+
+                is ApiResult.Empty -> {
+                    _loadFailed.update { true }
+
+                    apiErrorHandler.handleEmpty(result, errorMessage)
                 }
             }
+        } finally {
+            // a superseded request leaves the flag to whichever request replaced it
+            if (generationAsked == generation) {
+                _isLoading.update { false }
+            }
         }
+    }
 
     /** Asks again for the page that failed - the one thing that lifts what a failure holds back. */
-    fun retry(fetch: suspend (offset: Int) -> ApiResult<SearchResults<TApi>>) =
-        flow {
-            _loadFailed.update { false }
+    suspend fun retry(fetch: suspend (offset: Int) -> ApiResult<SearchResults<TApi>>) {
+        _loadFailed.update { false }
 
-            emitAll(loadNextPage(fetch))
-        }
+        loadNextPage(fetch)
+    }
 
     fun update(updated: TDomain) {
         _items.update { currentList ->
@@ -153,7 +149,7 @@ internal class ListingPager<TApi, TDomain>(
         nextOffset = 0
     }
 
-    private fun handleResults(results: SearchResults<TApi>): ExternalCallStatus<List<TDomain>> {
+    private fun handleResults(results: SearchResults<TApi>) {
         val page = results.results.mapNotNull(toDomain)
 
         // pages are cut by the server, so whether one repeats a row from the last depends on its
@@ -163,7 +159,5 @@ internal class ListingPager<TApi, TDomain>(
         _hasMore.update { results.hasMoreResults }
         nextOffset = results.nextOffset
         hasLoadedAPage = true
-
-        return ExternalCallStatus.Success(page)
     }
 }

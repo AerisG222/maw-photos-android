@@ -21,17 +21,12 @@ class MediaFavoriteService
             media: Media,
             isFavorite: Boolean,
         ): Boolean {
-            var success = false
+            if (mediaRepository.setFavorite(media.id, isFavorite) !is ExternalCallStatus.Success) {
+                return media.isFavorite
+            }
 
-            mediaRepository
-                .setFavorite(media.id, isFavorite)
-                .collect {
-                    if (it is ExternalCallStatus.Success) {
-                        _isFavorite.value = isFavorite
-                        success = true
-                    }
-                }
+            _isFavorite.value = isFavorite
 
-            return if (success) isFavorite else media.isFavorite
+            return isFavorite
         }
     }

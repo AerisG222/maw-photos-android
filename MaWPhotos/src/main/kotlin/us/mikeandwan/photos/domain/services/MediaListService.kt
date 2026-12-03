@@ -438,7 +438,7 @@ class MediaListService
 
                         // keep the lists backing the grids in sync so the favorite badge there
                         // reflects what was just toggled in the pager
-                        categoryRepository.tryUpdateCache(updatedItem)
+                        categoryRepository.updateMedia(updatedItem)
                         randomMediaRepository.updateMedia(updatedItem)
                         mediaFeedRepository.updateMedia(updatedItem)
 
@@ -591,6 +591,8 @@ class MediaListService
             category.update { null }
 
             categoryJob = scope.launch {
+                launch { categoryRepository.ensureCategory(categoryId) }
+
                 categoryRepository
                     .getCategory(categoryId)
                     .collect { newCategory -> category.update { newCategory } }
@@ -606,22 +608,21 @@ class MediaListService
             category.update { null }
         }
 
-        private fun moveNext() =
-            flow<Unit> {
-                // a slideshow outrunning the next page should wait for it rather than stop short.
-                // this holds the job's loop, so the wait only lasts as long as the request does.
-                if (media.value.lastOrNull()?.id == activeId.value) {
-                    isLoadingMore.first { !it }
-                }
-
-                val currentMedia = sourceMedia.value
-                val activeIndex = currentMedia.indexOfFirst { it.id == activeId.value }
-                val nextIndex = activeIndex + 1
-
-                if (nextIndex < currentMedia.size) {
-                    setActiveId(currentMedia[nextIndex].id)
-                } else {
-                    stopSlideshow()
-                }
+        private suspend fun moveNext() {
+            // a slideshow outrunning the next page should wait for it rather than stop short.  this
+            // holds the job's loop, so the wait only lasts as long as the request does.
+            if (media.value.lastOrNull()?.id == activeId.value) {
+                isLoadingMore.first { !it }
             }
+
+            val currentMedia = sourceMedia.value
+            val activeIndex = currentMedia.indexOfFirst { it.id == activeId.value }
+            val nextIndex = activeIndex + 1
+
+            if (nextIndex < currentMedia.size) {
+                setActiveId(currentMedia[nextIndex].id)
+            } else {
+                stopSlideshow()
+            }
+        }
     }

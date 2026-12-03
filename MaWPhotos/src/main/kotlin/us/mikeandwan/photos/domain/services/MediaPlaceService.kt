@@ -5,9 +5,6 @@ import javax.inject.Inject
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.flow.map
 import us.mikeandwan.photos.domain.PlaceRepository
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Place
@@ -35,11 +32,7 @@ class MediaPlaceService
             // where the previous one was taken
             _places.value = null
 
-            _places.value = placeRepository
-                .getMediaPlaces(mediaId)
-                .filterIsInstance<ExternalCallStatus.Success<List<Place>>>()
-                .map { it.result }
-                .firstOrNull()
+            _places.value = (placeRepository.getMediaPlaces(mediaId) as? ExternalCallStatus.Success)?.result
                 ?: emptyList()
         }
 

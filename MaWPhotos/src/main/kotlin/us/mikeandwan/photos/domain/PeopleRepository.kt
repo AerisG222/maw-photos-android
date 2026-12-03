@@ -7,9 +7,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
-import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.FaceApiClient
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Person
@@ -43,27 +41,21 @@ class PeopleRepository
 
         private var loadedAt: Instant? = null
 
-        fun getPeople(forceRefresh: Boolean = false) =
-            flow {
-                if (!forceRefresh && isCacheValid()) {
-                    emit(ExternalCallStatus.Success(_people.value))
-
-                    return@flow
-                }
-
-                emit(ExternalCallStatus.Loading)
-
-                val status = apiErrorHandler.toCallStatus(api.getPeople(), ERR_MSG_LOAD_PEOPLE) { result ->
-                    val people = result.map { it.toDomainPerson() }
-
-                    _people.update { people }
-                    loadedAt = Clock.System.now()
-
-                    people
-                }
-
-                emit(status)
+        /** Fetches the people into [people], unless what is there is recent enough to keep. */
+        suspend fun getPeople(forceRefresh: Boolean = false): ExternalCallStatus<List<Person>> {
+            if (!forceRefresh && isCacheValid()) {
+                return ExternalCallStatus.Success(_people.value)
             }
+
+            return apiErrorHandler.toCallStatus(api.getPeople(), ERR_MSG_LOAD_PEOPLE) { result ->
+                val people = result.map { it.toDomainPerson() }
+
+                _people.update { people }
+                loadedAt = Clock.System.now()
+
+                people
+            }
+        }
 
         /**
          * Marks a person, answering with the flag that ended up in effect - the requested one when

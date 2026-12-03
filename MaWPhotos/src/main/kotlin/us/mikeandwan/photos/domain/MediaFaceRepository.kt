@@ -4,8 +4,6 @@ import androidx.collection.LruCache
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.flow
-import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.MediaApiClient
 import us.mikeandwan.photos.domain.models.DetectedFace
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
@@ -36,34 +34,27 @@ class MediaFaceRepository
 
         private val cachedFaces = LruCache<Uuid, List<DetectedFace>>(CACHE_SIZE)
 
-        fun getFaces(mediaId: Uuid) =
-            flow {
-                cachedFaces[mediaId]?.let {
-                    emit(ExternalCallStatus.Success(it))
-
-                    return@flow
-                }
-
-                emit(ExternalCallStatus.Loading)
-
-                val status = apiErrorHandler.toCallStatus(
-                    api.getFaces(mediaId),
-                    ERR_MSG_LOAD_FACES,
-                    // the API answers an empty list rather than a 404 for a media item nobody was
-                    // detected in, so an empty body is a shape this should never see - but a media
-                    // item with no faces is an ordinary answer either way, and caching it stops the
-                    // pager asking again every time it comes back
-                    onEmpty = {
-                        emptyList<DetectedFace>().also { cachedFaces.put(mediaId, it) }
-                    },
-                ) { result ->
-                    result
-                        .map { it.toDomainDetectedFace() }
-                        .also { cachedFaces.put(mediaId, it) }
-                }
-
-                emit(status)
+        suspend fun getFaces(mediaId: Uuid): ExternalCallStatus<List<DetectedFace>> {
+            cachedFaces[mediaId]?.let {
+                return ExternalCallStatus.Success(it)
             }
+
+            return apiErrorHandler.toCallStatus(
+                api.getFaces(mediaId),
+                ERR_MSG_LOAD_FACES,
+                // the API answers an empty list rather than a 404 for a media item nobody was
+                // detected in, so an empty body is a shape this should never see - but a media
+                // item with no faces is an ordinary answer either way, and caching it stops the
+                // pager asking again every time it comes back
+                onEmpty = {
+                    emptyList<DetectedFace>().also { cachedFaces.put(mediaId, it) }
+                },
+            ) { result ->
+                result
+                    .map { it.toDomainDetectedFace() }
+                    .also { cachedFaces.put(mediaId, it) }
+            }
+        }
 
         fun clear() {
             cachedFaces.evictAll()

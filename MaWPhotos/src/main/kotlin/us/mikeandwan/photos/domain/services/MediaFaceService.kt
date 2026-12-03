@@ -85,13 +85,9 @@ class MediaFaceService
                 // the labels need the people list, which the pager may well have been opened without
                 // - browsing a category never touches it.  held for fifteen minutes, so this is
                 // usually free, and it runs alongside rather than delaying the boxes behind it.
-                launch { peopleRepository.getPeople().collect { } }
+                launch { peopleRepository.getPeople() }
 
-                detected.value = mediaFaceRepository
-                    .getFaces(mediaId)
-                    .filterIsInstance<ExternalCallStatus.Success<List<DetectedFace>>>()
-                    .map { it.result }
-                    .firstOrNull()
+                detected.value = (mediaFaceRepository.getFaces(mediaId) as? ExternalCallStatus.Success)?.result
                     ?: emptyList()
             }
 

@@ -19,7 +19,6 @@ import org.junit.Before
 import org.junit.Test
 import us.mikeandwan.photos.domain.CategoryRepository
 import us.mikeandwan.photos.domain.MediaPreferenceRepository
-import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.models.MediaFilters
 import us.mikeandwan.photos.domain.models.MediaPreference
@@ -46,8 +45,7 @@ class CategoryViewModelTest {
             preference.value = preference.value.copy(filters = firstArg())
         }
         every { categoryRepository.getCategory(categoryId) } returns flowOf()
-        every { categoryRepository.getMedia(categoryId) } returns
-            flowOf(ExternalCallStatus.Success(listOf(photo, favoriteVideo)))
+        every { categoryRepository.getMedia(categoryId) } returns flowOf(listOf(photo, favoriteVideo))
     }
 
     @After

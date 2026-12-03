@@ -2,10 +2,7 @@ package us.mikeandwan.photos.domain
 
 import javax.inject.Inject
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.flow
-import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.MediaApiClient
-import us.mikeandwan.photos.domain.models.ExternalCallStatus
 
 class MediaRepository
     @Inject
@@ -20,44 +17,24 @@ class MediaRepository
             private const val ERR_MSG_SET_RATING = "Unable to add ratings at this time.  Please try again later."
         }
 
-        fun getExifData(mediaId: Uuid) =
-            flow {
-                emit(ExternalCallStatus.Loading)
+        suspend fun getExifData(mediaId: Uuid) =
+            apiErrorHandler.toCallStatus(api.getExifData(mediaId), ERR_MSG_LOAD_EXIF) { it }
 
-                emit(apiErrorHandler.toCallStatus(api.getExifData(mediaId), ERR_MSG_LOAD_EXIF) { it })
+        suspend fun getComments(mediaId: Uuid) =
+            apiErrorHandler.toCallStatus(api.getComments(mediaId), ERR_MSG_LOAD_COMMENTS) { comments ->
+                comments.map { it.toDomainComment() }
             }
 
-        fun getComments(mediaId: Uuid) =
-            flow {
-                emit(ExternalCallStatus.Loading)
-
-                val status = apiErrorHandler.toCallStatus(api.getComments(mediaId), ERR_MSG_LOAD_COMMENTS) { comments ->
-                    comments.map { it.toDomainComment() }
-                }
-
-                emit(status)
-            }
-
-        fun addComment(
+        suspend fun addComment(
             mediaId: Uuid,
             comment: String,
-        ) = flow {
-            emit(ExternalCallStatus.Loading)
+        ) = apiErrorHandler.toCallStatus(
+            api.addComment(mediaId, comment),
+            ERR_MSG_ADD_COMMENTS,
+        ) { it.toDomainComment() }
 
-            emit(
-                apiErrorHandler.toCallStatus(
-                    api.addComment(mediaId, comment),
-                    ERR_MSG_ADD_COMMENTS,
-                ) { it.toDomainComment() },
-            )
-        }
-
-        fun setFavorite(
+        suspend fun setFavorite(
             mediaId: Uuid,
             isFavorite: Boolean,
-        ) = flow {
-            emit(ExternalCallStatus.Loading)
-
-            emit(apiErrorHandler.toCallStatus(api.setFavorite(mediaId, isFavorite), ERR_MSG_SET_RATING) { it })
-        }
+        ) = apiErrorHandler.toCallStatus(api.setFavorite(mediaId, isFavorite), ERR_MSG_SET_RATING) { it }
     }

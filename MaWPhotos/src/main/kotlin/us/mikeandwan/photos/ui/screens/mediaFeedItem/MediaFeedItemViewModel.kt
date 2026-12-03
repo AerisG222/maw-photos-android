@@ -113,9 +113,7 @@ class MediaFeedItemViewModel
             val feed = feed ?: return
 
             viewModelScope.launch {
-                feed
-                    .loadNextPage()
-                    .collect { }
+                feed.loadNextPage()
             }
         }
     }

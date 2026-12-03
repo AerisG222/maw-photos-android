@@ -1,5 +1,6 @@
 package us.mikeandwan.photos.domain.services
 
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -38,10 +39,7 @@ class MediaExifServiceTest {
         )
         val expectedExif = JsonPrimitive("Some Exif Data")
 
-        every { mediaRepository.getExifData(mediaId) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Success(expectedExif)
-        )
+        coEvery { mediaRepository.getExifData(mediaId) } returns ExternalCallStatus.Success(expectedExif)
 
         // Act
         service.fetchExifDetails(media)
@@ -61,10 +59,7 @@ class MediaExifServiceTest {
             isFavorite = false
         )
 
-        every { mediaRepository.getExifData(mediaId) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Error("Error")
-        )
+        coEvery { mediaRepository.getExifData(mediaId) } returns ExternalCallStatus.Error("Error")
 
         // Act
         service.fetchExifDetails(media)

@@ -13,9 +13,7 @@ abstract class BaseRandomViewModel(
 
     fun loadNextPage() {
         viewModelScope.launch {
-            randomMediaRepository
-                .loadNextPage()
-                .collect { }
+            randomMediaRepository.loadNextPage()
         }
     }
 }

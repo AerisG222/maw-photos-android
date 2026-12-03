@@ -95,19 +95,15 @@ class PlacesViewModel
         private fun loadListing(placeId: Uuid?) {
             listingJob?.cancel()
             listingJob = viewModelScope.launch {
-                placeRepository.getPlaces(placeId).collect { status ->
-                    when (status) {
-                        is ExternalCallStatus.Loading -> {}
+                when (val status = placeRepository.getPlaces(placeId)) {
+                    // already reported the way every other failed call is; the screen only has to
+                    // stop waiting
+                    is ExternalCallStatus.Error -> {
+                        _uiState.update { it.copy(isLoading = false) }
+                    }
 
-                        // already reported the way every other failed call is; the screen only has
-                        // to stop waiting
-                        is ExternalCallStatus.Error -> {
-                            _uiState.update { it.copy(isLoading = false) }
-                        }
-
-                        is ExternalCallStatus.Success -> {
-                            _uiState.update { it.copy(places = status.result, isLoading = false) }
-                        }
+                    is ExternalCallStatus.Success -> {
+                        _uiState.update { it.copy(places = status.result, isLoading = false) }
                     }
                 }
             }
@@ -129,28 +125,22 @@ class PlacesViewModel
 
             placeJob = viewModelScope.launch {
                 launch {
-                    placeRepository.getPlace(placeId).collect { status ->
-                        when (status) {
-                            is ExternalCallStatus.Loading -> {}
+                    when (val status = placeRepository.getPlace(placeId)) {
+                        is ExternalCallStatus.Error -> {
+                            _uiState.update { it.copy(isPlaceMissing = true) }
+                        }
 
-                            is ExternalCallStatus.Error -> {
-                                _uiState.update { it.copy(isPlaceMissing = true) }
-                            }
-
-                            is ExternalCallStatus.Success -> {
-                                _uiState.update {
-                                    it.copy(place = status.result, isPlaceMissing = false)
-                                }
-                            }
+                        is ExternalCallStatus.Success -> {
+                            _uiState.update { it.copy(place = status.result, isPlaceMissing = false) }
                         }
                     }
                 }
 
                 launch {
-                    placeRepository.getAncestors(placeId).collect { status ->
-                        if (status is ExternalCallStatus.Success) {
-                            _uiState.update { it.copy(chain = status.result) }
-                        }
+                    val status = placeRepository.getAncestors(placeId)
+
+                    if (status is ExternalCallStatus.Success) {
+                        _uiState.update { it.copy(chain = status.result) }
                     }
                 }
             }

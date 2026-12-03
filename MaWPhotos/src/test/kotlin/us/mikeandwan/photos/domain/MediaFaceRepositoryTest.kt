@@ -4,7 +4,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -34,14 +33,14 @@ class MediaFaceRepositoryTest {
     fun `faces are fetched once and then served from the cache`() = runTest {
         coEvery { api.getFaces(mediaId) } returns ApiResult.Success(listOf(apiFace()))
 
-        val first = repository.getFaces(mediaId).toList().last()
-        val second = repository.getFaces(mediaId).toList()
+        val first = repository.getFaces(mediaId)
+        val second = repository.getFaces(mediaId)
 
         assertTrue(first is ExternalCallStatus.Success)
         assertEquals(1, (first as ExternalCallStatus.Success).result.size)
 
-        // straight to the answer, without even a loading emission
-        assertEquals(1, second.size)
+        // answered from the cache
+        assertEquals(first, second)
         coVerify(exactly = 1) { api.getFaces(mediaId) }
     }
 
@@ -49,7 +48,7 @@ class MediaFaceRepositoryTest {
     fun `an unassigned face keeps a null person`() = runTest {
         coEvery { api.getFaces(mediaId) } returns ApiResult.Success(listOf(apiFace(personId = null)))
 
-        val result = repository.getFaces(mediaId).toList().last() as ExternalCallStatus.Success
+        val result = repository.getFaces(mediaId) as ExternalCallStatus.Success
 
         assertNull(result.result.single().personId)
     }
@@ -59,7 +58,7 @@ class MediaFaceRepositoryTest {
         coEvery { api.getFaces(mediaId) } returns
             ApiResult.Success(listOf(apiFace(boxX = 0.125f, boxY = 0.25f)))
 
-        val result = repository.getFaces(mediaId).toList().last() as ExternalCallStatus.Success
+        val result = repository.getFaces(mediaId) as ExternalCallStatus.Success
         val face = result.result.single()
 
         assertEquals(0.125f, face.boxX, 0f)
@@ -70,9 +69,9 @@ class MediaFaceRepositoryTest {
     fun `clearing drops the cache`() = runTest {
         coEvery { api.getFaces(mediaId) } returns ApiResult.Success(listOf(apiFace()))
 
-        repository.getFaces(mediaId).toList()
+        repository.getFaces(mediaId)
         repository.clear()
-        repository.getFaces(mediaId).toList()
+        repository.getFaces(mediaId)
 
         coVerify(exactly = 2) { api.getFaces(mediaId) }
     }

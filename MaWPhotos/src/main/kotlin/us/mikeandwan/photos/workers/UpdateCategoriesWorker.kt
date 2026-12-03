@@ -34,11 +34,6 @@ class UpdateCategoriesWorker
     ) : CoroutineWorker(appContext, params) {
         companion object {
             const val WORK_NAME = "WORK: update_categories"
-
-            private const val STATUS_UNKNOWN = 0
-            private const val STATUS_SUCCESS = 1
-            private const val STATUS_FAILED = 2
-            private const val STATUS_RETRY = 3
         }
 
         override suspend fun doWork(): Result {
@@ -46,37 +41,24 @@ class UpdateCategoriesWorker
                 return Result.success()
             }
 
-            var status = STATUS_UNKNOWN
-
-            categoryRepository
-                .getUpdatedCategories()
-                .collect {
-                    when (it) {
-                        is ExternalCallStatus.Loading -> {}
-
-                        is ExternalCallStatus.Success -> {
-                            status = STATUS_SUCCESS
-
-                            if (it.result.isNotEmpty()) {
-                                showSuccessNotification(it.result)
-                            }
-                        }
-
-                        is ExternalCallStatus.Error -> {
-                            if (runAttemptCount >= 3) {
-                                status = STATUS_FAILED
-                                showNotification("Error", "Unable to query for new categories at this time")
-                            } else {
-                                status = STATUS_RETRY
-                            }
-                        }
+            return when (val status = categoryRepository.loadUpdatedCategories()) {
+                is ExternalCallStatus.Success -> {
+                    if (status.result.isNotEmpty()) {
+                        showSuccessNotification(status.result)
                     }
+
+                    Result.success()
                 }
 
-            return when (status) {
-                STATUS_RETRY -> Result.retry()
-                STATUS_FAILED -> Result.failure()
-                else -> Result.success()
+                is ExternalCallStatus.Error -> {
+                    if (runAttemptCount >= 3) {
+                        showNotification("Error", "Unable to query for new categories at this time")
+
+                        Result.failure()
+                    } else {
+                        Result.retry()
+                    }
+                }
             }
         }
 

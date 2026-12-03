@@ -34,9 +34,7 @@ class RandomViewModel
 
         fun retryLoad() {
             viewModelScope.launch {
-                randomMediaRepository
-                    .retryNextPage()
-                    .collect { }
+                randomMediaRepository.retryNextPage()
             }
         }
 

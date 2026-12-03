@@ -3,28 +3,13 @@ package us.mikeandwan.photos.api
 import android.webkit.MimeTypeMap
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.flow.flow
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import timber.log.Timber
-import us.mikeandwan.photos.domain.ApiErrorHandler
-import us.mikeandwan.photos.domain.models.ExternalCallStatus
-import us.mikeandwan.photos.domain.toCallStatus
 
 abstract class BaseApiClient {
     private val mimeMap by lazy { MimeTypeMap.getSingleton() }
-
-    fun <TApiResult, TEmit> loadData(
-        apiCall: suspend () -> ApiResult<TApiResult>,
-        onSuccess: suspend (TApiResult) -> TEmit,
-        errorMessage: String,
-        apiErrorHandler: ApiErrorHandler,
-    ) = flow<ExternalCallStatus<TEmit>> {
-        emit(ExternalCallStatus.Loading)
-
-        emit(apiErrorHandler.toCallStatus(apiCall(), errorMessage, onSuccess = onSuccess))
-    }
 
     protected suspend fun <T> makeApiCall(
         name: String,

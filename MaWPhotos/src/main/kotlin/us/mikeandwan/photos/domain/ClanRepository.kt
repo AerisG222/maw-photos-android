@@ -6,7 +6,6 @@ import javax.inject.Singleton
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import us.mikeandwan.photos.api.ApiResult
 import us.mikeandwan.photos.api.FaceApiClient
@@ -38,36 +37,30 @@ class ClanRepository
 
         private var isLoaded = false
 
-        fun getClans(forceRefresh: Boolean = false) =
-            flow {
-                if (!forceRefresh && isLoaded) {
-                    emit(ExternalCallStatus.Success(_clans.value))
+        /** Fetches the clans into [clans], unless they have been already. */
+        suspend fun getClans(forceRefresh: Boolean = false): ExternalCallStatus<List<Clan>> {
+            if (!forceRefresh && isLoaded) {
+                return ExternalCallStatus.Success(_clans.value)
+            }
 
-                    return@flow
-                }
-
-                emit(ExternalCallStatus.Loading)
-
-                val status = apiErrorHandler.toCallStatus(
-                    api.getClans(),
-                    ERR_MSG_LOAD_CLANS,
-                    // a caller with no clans yet is the normal starting state rather than a failure
-                    onEmpty = {
-                        isLoaded = true
-
-                        emptyList()
-                    },
-                ) { result ->
-                    val clans = result.map { it.toDomainClan() }
-
-                    _clans.update { clans.sortedBy { clan -> clan.name } }
+            return apiErrorHandler.toCallStatus(
+                api.getClans(),
+                ERR_MSG_LOAD_CLANS,
+                // a caller with no clans yet is the normal starting state rather than a failure
+                onEmpty = {
                     isLoaded = true
 
-                    clans
-                }
+                    emptyList()
+                },
+            ) { result ->
+                val clans = result.map { it.toDomainClan() }
 
-                emit(status)
+                _clans.update { clans.sortedBy { clan -> clan.name } }
+                isLoaded = true
+
+                clans
             }
+        }
 
         suspend fun createClan(
             name: String,

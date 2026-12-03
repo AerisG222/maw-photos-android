@@ -86,13 +86,13 @@ class MediaFeed internal constructor(
         }
     }
 
-    fun loadNextPage() = mediaPager.loadNextPage { offset -> fetchMedia(offset) }
+    suspend fun loadNextPage() = mediaPager.loadNextPage { offset -> fetchMedia(offset) }
 
-    fun retryLoadNextPage() = mediaPager.retry { offset -> fetchMedia(offset) }
+    suspend fun retryLoadNextPage() = mediaPager.retry { offset -> fetchMedia(offset) }
 
-    fun loadNextPageOfCategories() = categoryPager.loadNextPage { offset -> fetchCategories(offset) }
+    suspend fun loadNextPageOfCategories() = categoryPager.loadNextPage { offset -> fetchCategories(offset) }
 
-    fun retryLoadNextPageOfCategories() = categoryPager.retry { offset -> fetchCategories(offset) }
+    suspend fun retryLoadNextPageOfCategories() = categoryPager.retry { offset -> fetchCategories(offset) }
 
     fun updateMedia(updated: Media) {
         mediaPager.update(updated)

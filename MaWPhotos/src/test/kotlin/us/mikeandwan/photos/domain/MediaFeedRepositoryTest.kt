@@ -10,7 +10,6 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -98,12 +97,12 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 3))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         assertEquals(2, feed.media.value.size)
         assertTrue(feed.hasMore.value)
 
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         assertEquals(3, feed.media.value.size)
         assertFalse(feed.hasMore.value)
@@ -115,8 +114,8 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
+        feed.loadNextPage()
 
         coVerify(exactly = 1) { api.getPersonMedia(personId, any(), any(), any()) }
     }
@@ -130,11 +129,9 @@ class MediaFeedRepositoryTest {
 
         feed = repository.acquire(subject)
 
-        val statuses = feed.loadNextPage().toList()
-        val last = statuses.last()
+        feed.loadNextPage()
 
-        assertTrue(last is ExternalCallStatus.Success)
-        assertEquals(emptyList<Any>(), (last as ExternalCallStatus.Success).result)
+        assertFalse(feed.mediaLoadFailed.value)
         assertTrue(feed.media.value.isEmpty())
         assertFalse(feed.hasMore.value)
 
@@ -149,9 +146,9 @@ class MediaFeedRepositoryTest {
 
         feed = repository.acquire(subject)
 
-        val statuses = feed.loadNextPage().toList()
+        feed.loadNextPage()
 
-        assertTrue(statuses.last() is ExternalCallStatus.Error)
+        assertTrue(feed.mediaLoadFailed.value)
         coVerify(exactly = 1) { apiErrorHandler.handleError(any(), any()) }
     }
 
@@ -163,7 +160,7 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 1))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         assertEquals(2, feed.media.value.size)
 
@@ -173,7 +170,7 @@ class MediaFeedRepositoryTest {
         // under a filter they may not match
         assertTrue(feed.media.value.isEmpty())
 
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         assertEquals(1, feed.media.value.size)
     }
@@ -184,7 +181,7 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(page(count = 2, hasMore = true, nextOffset = 2))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
         feed = repository.acquire(subject)
 
         assertEquals(2, feed.media.value.size)
@@ -201,10 +198,10 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(page(count = 3, hasMore = true, nextOffset = 3))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         feed.setFilter(MediaFeedFilter(favoritesOnly = true, seed = 42L))
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         // Act
         feed = repository.acquire(subject)
@@ -221,7 +218,7 @@ class MediaFeedRepositoryTest {
 
         val first = repository.acquire(subject)
 
-        first.loadNextPage().toList()
+        first.loadNextPage()
         first.setFilter(MediaFeedFilter(seed = 42L))
 
         val other = repository.acquire(MediaFeedSubject.Clan(Uuid.random()))
@@ -240,7 +237,7 @@ class MediaFeedRepositoryTest {
         val grid = repository.acquire(subject)
         val pager = repository.acquire(subject)
 
-        grid.loadNextPage().toList()
+        grid.loadNextPage()
 
         repository.release(subject)
         assertSame(pager, repository.acquire(subject))
@@ -263,8 +260,8 @@ class MediaFeedRepositoryTest {
         val person = repository.acquire(subject)
         val clan = repository.acquire(MediaFeedSubject.Clan(clanId))
 
-        person.loadNextPage().toList()
-        clan.loadNextPage().toList()
+        person.loadNextPage()
+        clan.loadNextPage()
 
         repository.updateMedia(person.media.value.single().copy(isFavorite = true))
 
@@ -282,10 +279,10 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(page(count = 2, hasMore = false, nextOffset = 0))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         // Act
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         // Assert
         assertEquals(2, feed.media.value.size)
@@ -312,12 +309,12 @@ class MediaFeedRepositoryTest {
 
         feed = repository.acquire(subject)
 
-        val staleLoad = launch { feed.loadNextPage().toList() }
+        val staleLoad = launch { feed.loadNextPage() }
         runCurrent()
 
         // Act - the filter changes, and only then does the first request come back
         feed.setFilter(MediaFeedFilter(favoritesOnly = true))
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         staleRequestLanded.complete(Unit)
         staleLoad.join()
@@ -337,12 +334,12 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(categoryPage(count = 1, hasMore = false, nextOffset = 3))
 
         feed = repository.acquire(subject)
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPageOfCategories()
 
         assertEquals(2, feed.categories.value.size)
         assertTrue(feed.hasMoreCategories.value)
 
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPageOfCategories()
 
         assertEquals(3, feed.categories.value.size)
         assertFalse(feed.hasMoreCategories.value)
@@ -358,11 +355,11 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(categoryPage(count = 3, hasMore = false, nextOffset = 3))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPage()
+        feed.loadNextPageOfCategories()
 
         // Act - back to the media, which has nothing more to fetch
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         // Assert
         assertEquals(2, feed.media.value.size)
@@ -379,8 +376,8 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(categoryPage(count = 3, hasMore = false, nextOffset = 3))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPage()
+        feed.loadNextPageOfCategories()
 
         // Act
         feed.setFilter(MediaFeedFilter(favoritesOnly = true))
@@ -398,7 +395,7 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(categoryPage(count = 3, hasMore = false, nextOffset = 3))
 
         feed = repository.acquire(subject)
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPageOfCategories()
 
         // Act
         feed.setFilter(MediaFeedFilter(seed = 42L))
@@ -416,9 +413,9 @@ class MediaFeedRepositoryTest {
 
         feed = repository.acquire(subject)
 
-        val statuses = feed.loadNextPageOfCategories().toList()
+        feed.loadNextPageOfCategories()
 
-        assertTrue(statuses.last() is ExternalCallStatus.Success)
+        assertFalse(feed.categoriesLoadFailed.value)
         assertTrue(feed.categories.value.isEmpty())
         coVerify(exactly = 0) { apiErrorHandler.handleError(any(), any()) }
     }
@@ -431,7 +428,7 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(categoryPage(count = 1, hasMore = false, nextOffset = 1))
 
         feed = repository.acquire(MediaFeedSubject.Clan(clanId))
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPageOfCategories()
 
         assertEquals(1, feed.categories.value.size)
         coVerify(exactly = 1) { api.getClanCategories(clanId, 0, false) }
@@ -448,15 +445,15 @@ class MediaFeedRepositoryTest {
         )
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
+        feed.loadNextPage()
 
         assertTrue(feed.mediaLoadFailed.value)
 
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
         coVerify(exactly = 1) { api.getPersonMedia(personId, 2, false, null) }
 
-        feed.retryLoadNextPage().toList()
+        feed.retryLoadNextPage()
 
         assertFalse(feed.mediaLoadFailed.value)
         assertEquals(3, feed.media.value.size)
@@ -467,7 +464,7 @@ class MediaFeedRepositoryTest {
         coEvery { api.getPersonMedia(personId, 0, false, null) } returns ApiResult.Error("gone", 404)
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
+        feed.loadNextPage()
 
         assertFalse(feed.mediaLoadFailed.value)
         assertFalse(feed.hasMore.value)
@@ -485,16 +482,16 @@ class MediaFeedRepositoryTest {
             ApiResult.Success(categoryPage(count = 1, hasMore = false, nextOffset = 1))
 
         feed = repository.acquire(subject)
-        feed.loadNextPage().toList()
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPage()
+        feed.loadNextPageOfCategories()
 
         feed.setFilter(MediaFeedFilter(mediaType = MediaType.Video))
 
         assertEquals(0, feed.media.value.size)
         assertEquals(0, feed.categories.value.size)
 
-        feed.loadNextPage().toList()
-        feed.loadNextPageOfCategories().toList()
+        feed.loadNextPage()
+        feed.loadNextPageOfCategories()
 
         assertEquals(1, feed.media.value.size)
         assertEquals(1, feed.categories.value.size)

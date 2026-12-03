@@ -1,5 +1,7 @@
 package us.mikeandwan.photos.domain.services
 
+import io.mockk.coVerify
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -46,10 +48,7 @@ class MediaFavoriteServiceTest {
             isFavorite = newFavoriteStatus
         )
 
-        every { mediaRepository.setFavorite(mediaId, newFavoriteStatus) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Success(apiMediaResult)
-        )
+        coEvery { mediaRepository.setFavorite(mediaId, newFavoriteStatus) } returns ExternalCallStatus.Success(apiMediaResult)
 
         // Act
         val result = service.setIsFavorite(media, newFavoriteStatus)
@@ -57,7 +56,7 @@ class MediaFavoriteServiceTest {
         // Assert
         assertEquals(newFavoriteStatus, result)
         assertEquals(newFavoriteStatus, service.isFavorite.value)
-        verify { mediaRepository.setFavorite(mediaId, newFavoriteStatus) }
+        coVerify { mediaRepository.setFavorite(mediaId, newFavoriteStatus) }
     }
 
     @Test
@@ -73,10 +72,7 @@ class MediaFavoriteServiceTest {
         )
         val newFavoriteStatus = true
 
-        every { mediaRepository.setFavorite(mediaId, newFavoriteStatus) } returns flowOf(
-            ExternalCallStatus.Loading,
-            ExternalCallStatus.Error("Error")
-        )
+        coEvery { mediaRepository.setFavorite(mediaId, newFavoriteStatus) } returns ExternalCallStatus.Error("Error")
 
         // Act
         val result = service.setIsFavorite(media, newFavoriteStatus)
@@ -84,6 +80,6 @@ class MediaFavoriteServiceTest {
         // Assert
         assertEquals(originalFavoriteStatus, result)
         assertEquals(originalFavoriteStatus, service.isFavorite.value)
-        verify { mediaRepository.setFavorite(mediaId, newFavoriteStatus) }
+        coVerify { mediaRepository.setFavorite(mediaId, newFavoriteStatus) }
     }
 }

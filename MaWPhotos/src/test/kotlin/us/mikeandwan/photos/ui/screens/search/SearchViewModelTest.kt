@@ -96,15 +96,15 @@ class SearchViewModelTest {
         advanceUntilIdle()
 
         coVerify { searchPreferenceRepository.setFilters(narrowed) }
-        verify { searchRepository.applyFilters(narrowed) }
+        coVerify { searchRepository.applyFilters(narrowed) }
     }
 
     @Test
     fun `toggleFavorite saves the new state through the api`() = runTest {
         val updated = category.copy(isFavorite = true)
 
-        every { categoryRepository.setFavorite(category.id, true) } returns
-            flowOf(ExternalCallStatus.Loading, ExternalCallStatus.Success(updated))
+        coEvery { categoryRepository.setFavorite(category.id, true) } returns
+            ExternalCallStatus.Success(updated)
 
         val vm = SearchViewModel(
             searchRepository,
@@ -115,7 +115,7 @@ class SearchViewModelTest {
         vm.toggleFavorite(category)
         advanceUntilIdle()
 
-        verify { categoryRepository.setFavorite(category.id, true) }
+        coVerify { categoryRepository.setFavorite(category.id, true) }
         verify { searchRepository.updateCategory(updated) }
     }
 
@@ -124,8 +124,8 @@ class SearchViewModelTest {
         val favorited = category.copy(isFavorite = true)
         val updated = category.copy(isFavorite = false)
 
-        every { categoryRepository.setFavorite(favorited.id, false) } returns
-            flowOf(ExternalCallStatus.Loading, ExternalCallStatus.Success(updated))
+        coEvery { categoryRepository.setFavorite(favorited.id, false) } returns
+            ExternalCallStatus.Success(updated)
 
         val vm = SearchViewModel(
             searchRepository,
@@ -136,7 +136,7 @@ class SearchViewModelTest {
         vm.toggleFavorite(favorited)
         advanceUntilIdle()
 
-        verify { categoryRepository.setFavorite(favorited.id, false) }
+        coVerify { categoryRepository.setFavorite(favorited.id, false) }
         verify { searchRepository.updateCategory(updated) }
     }
 }

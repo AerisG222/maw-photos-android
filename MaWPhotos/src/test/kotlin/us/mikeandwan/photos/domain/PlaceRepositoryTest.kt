@@ -4,7 +4,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -38,13 +37,13 @@ class PlaceRepositoryTest {
         coEvery { api.getPlaces(countryId) } returns
             ApiResult.Success(listOf(place(name = "Massachusetts", kind = "state")))
 
-        repository.getPlaces().toList()
+        repository.getPlaces()
 
         assertEquals(listOf("United States"), repository.countries.value.map { it.name })
 
         // drilling in answers about one country rather than about the root, and must not leave the
         // rail listing whatever level was last opened
-        repository.getPlaces(countryId).toList()
+        repository.getPlaces(countryId)
 
         assertEquals(listOf("United States"), repository.countries.value.map { it.name })
     }
@@ -56,8 +55,8 @@ class PlaceRepositoryTest {
         coEvery { api.getPlace(stateId) } returns
             ApiResult.Success(place(id = stateId, name = "Massachusetts", kind = "state"))
 
-        repository.getPlaces().toList()
-        repository.getPlace(stateId).toList()
+        repository.getPlaces()
+        repository.getPlace(stateId)
 
         assertEquals(setOf(countryId, stateId), repository.placesById.value.keys)
         assertEquals(PlaceKind.State, repository.placesById.value[stateId]?.kind)
@@ -67,9 +66,9 @@ class PlaceRepositoryTest {
     fun `a place that is gone is reported without being mistaken for an empty one`() = runTest {
         coEvery { api.getPlace(stateId) } returns ApiResult.Error("gone", 404)
 
-        val statuses = repository.getPlace(stateId).toList()
+        val status = repository.getPlace(stateId)
 
-        assertTrue(statuses.last() is ExternalCallStatus.Error)
+        assertTrue(status is ExternalCallStatus.Error)
         assertTrue(repository.placesById.value.isEmpty())
     }
 
@@ -77,9 +76,9 @@ class PlaceRepositoryTest {
     fun `a level with nothing in it is an answer rather than a failure`() = runTest {
         coEvery { api.getPlaces(countryId) } returns ApiResult.Empty
 
-        val statuses = repository.getPlaces(countryId).toList()
+        val status = repository.getPlaces(countryId)
 
-        assertEquals(ExternalCallStatus.Success(emptyList<Nothing>()), statuses.last())
+        assertEquals(ExternalCallStatus.Success(emptyList<Nothing>()), status)
     }
 
     // the card reads top down - the country, then the state, then the city - and the API promises
@@ -96,11 +95,11 @@ class PlaceRepositoryTest {
             ),
         )
 
-        val statuses = repository.getMediaPlaces(mediaId).toList()
+        val status = repository.getMediaPlaces(mediaId)
 
         assertEquals(
             listOf("United States", "Massachusetts", "Boston"),
-            (statuses.last() as ExternalCallStatus.Success).result.map { it.name },
+            (status as ExternalCallStatus.Success).result.map { it.name },
         )
     }
 
@@ -113,13 +112,13 @@ class PlaceRepositoryTest {
 
         assertEquals(
             ExternalCallStatus.Success(emptyList<Nothing>()),
-            repository.getMediaPlaces(mediaId).toList().last(),
+            repository.getMediaPlaces(mediaId),
         )
 
-        // the second read is served from the cache, so it never reaches Loading
+        // the second read is served from the cache
         assertEquals(
-            listOf(ExternalCallStatus.Success(emptyList<Nothing>())),
-            repository.getMediaPlaces(mediaId).toList(),
+            ExternalCallStatus.Success(emptyList<Nothing>()),
+            repository.getMediaPlaces(mediaId),
         )
 
         coVerify(exactly = 1) { api.getMediaPlaces(mediaId) }

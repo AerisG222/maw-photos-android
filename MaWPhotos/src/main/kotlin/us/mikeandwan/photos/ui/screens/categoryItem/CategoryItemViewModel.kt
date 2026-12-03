@@ -29,7 +29,7 @@ class CategoryItemViewModel
         mediaPreferenceRepository: MediaPreferenceRepository,
         val videoPlayerDataSourceFactory: HttpDataSource.Factory,
         private val mediaListService: MediaListService,
-    ) : BaseCategoryViewModel(categoryRepository),
+    ) : BaseCategoryViewModel(categoryRepository, key.categoryId),
         MediaPagerActions by MediaListPagerActions(mediaListService) {
         @AssistedFactory
         interface Factory {
@@ -56,8 +56,6 @@ class CategoryItemViewModel
             )
 
             applyFilters(key.filters)
-            loadCategory(key.categoryId)
-            loadMedia(key.categoryId)
 
             mediaListService.onAction(MediaListAction.SetActiveId(key.mediaId))
         }

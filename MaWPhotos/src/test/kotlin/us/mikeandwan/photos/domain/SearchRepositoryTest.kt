@@ -9,7 +9,6 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -60,8 +59,8 @@ class SearchRepositoryTest {
         coEvery { api.search("beach", 2) } returns
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0))
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
-        repository.continueSearch().toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
+        repository.continueSearch()
 
         assertEquals(3, repository.searchResults.value.size)
         assertFalse(repository.hasMoreResults.value)
@@ -78,8 +77,8 @@ class SearchRepositoryTest {
         coEvery { api.search("beach", 2) } returns
             ApiResult.Success(secondPage.copy(results = firstPage.results.takeLast(1) + secondPage.results))
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
-        repository.continueSearch().toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
+        repository.continueSearch()
 
         assertEquals(3, repository.searchResults.value.size)
         assertEquals(3, repository.searchResults.value.distinctBy { it.id }.size)
@@ -95,10 +94,10 @@ class SearchRepositoryTest {
             ApiResult.Success(page(count = 2, hasMore = true, nextOffset = 2))
         coEvery { api.search("beach", 2) } coAnswers { secondPage.await() }
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
 
-        val first = launch { repository.continueSearch().toList() }
-        val second = launch { repository.continueSearch().toList() }
+        val first = launch { repository.continueSearch() }
+        val second = launch { repository.continueSearch() }
         runCurrent()
 
         secondPage.complete(ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0)))
@@ -119,12 +118,12 @@ class SearchRepositoryTest {
         coEvery { api.search("snow", 0) } returns
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0))
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
 
-        val continuing = launch { repository.continueSearch().toList() }
+        val continuing = launch { repository.continueSearch() }
         runCurrent()
 
-        repository.performSearch("snow", SearchSource.SearchMenu).toList()
+        repository.performSearch("snow", SearchSource.SearchMenu)
 
         stalePage.complete(ApiResult.Success(page(count = 5, hasMore = true, nextOffset = 7)))
         continuing.join()
@@ -144,17 +143,17 @@ class SearchRepositoryTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0)),
         )
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
-        repository.continueSearch().toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
+        repository.continueSearch()
 
         assertTrue(repository.loadFailed.value)
         assertEquals(2, repository.searchResults.value.size)
 
-        repository.continueSearch().toList()
+        repository.continueSearch()
 
         coVerify(exactly = 1) { api.search("beach", 2) }
 
-        repository.retrySearch().toList()
+        repository.retrySearch()
 
         assertFalse(repository.loadFailed.value)
         assertEquals(3, repository.searchResults.value.size)
@@ -167,11 +166,11 @@ class SearchRepositoryTest {
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0)),
         )
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
 
         assertTrue(repository.loadFailed.value)
 
-        repository.retrySearch().toList()
+        repository.retrySearch()
 
         assertEquals(1, repository.searchResults.value.size)
     }
@@ -185,22 +184,21 @@ class SearchRepositoryTest {
         coEvery { api.search("beach", 1, true, "video") } returns
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0))
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
         repository
             .applyFilters(MediaFilters(favoritesOnly = true, mediaType = MediaType.Video))
-            .toList()
 
         assertEquals(1, repository.searchResults.value.size)
 
         // the pages after the first have to stay narrowed too
-        repository.continueSearch().toList()
+        repository.continueSearch()
 
         assertEquals(2, repository.searchResults.value.size)
     }
 
     @Test
     fun `applying filters with no search running fetches nothing`() = runTest {
-        repository.applyFilters(MediaFilters(favoritesOnly = true)).toList()
+        repository.applyFilters(MediaFilters(favoritesOnly = true))
 
         coVerify(exactly = 0) { api.search(any(), any(), any(), any()) }
     }
@@ -212,7 +210,7 @@ class SearchRepositoryTest {
         coEvery { api.search("beach", 0, true, null) } returns
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0))
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
         assertEquals(1, repository.searchResults.value.size)
 
         repository.clearSearch()
@@ -225,8 +223,8 @@ class SearchRepositoryTest {
         coEvery { api.search("snow", 0) } returns
             ApiResult.Success(page(count = 1, hasMore = false, nextOffset = 0))
 
-        repository.performSearch("beach", SearchSource.SearchMenu).toList()
-        repository.performSearch("snow", SearchSource.SearchMenu).toList()
+        repository.performSearch("beach", SearchSource.SearchMenu)
+        repository.performSearch("snow", SearchSource.SearchMenu)
 
         assertFalse(repository.loadFailed.value)
         assertEquals(1, repository.searchResults.value.size)

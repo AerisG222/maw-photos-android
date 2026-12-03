@@ -4,19 +4,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -65,14 +62,24 @@ class CategoriesViewModel
         val uiState: StateFlow<CategoriesUiState>
 
         init {
+            viewModelScope.launch { categoryRepository.ensureYears() }
+
+            // whichever year is picked has its categories fetched if they have not been yet - a
+            // change of year abandons the last one's fetch rather than waiting on it
+            viewModelScope.launch {
+                _year
+                    .filterNotNull()
+                    .collectLatest { year -> categoryRepository.ensureCategories(year) }
+            }
+
             viewModelScope.launch {
                 categoryRepository
                     .getYears()
-                    .onEach { years ->
+                    .collect { years ->
                         if (_year.value == null && years.isNotEmpty()) {
                             setYear(years.max())
                         }
-                    }.collect { }
+                    }
             }
 
             uiState = combine(
@@ -116,53 +123,38 @@ class CategoriesViewModel
             }
         }
 
+        // the saved category is updated by the call itself, and the grid follows from there
         fun toggleFavorite(category: Category) {
             viewModelScope.launch {
-                categoryRepository
-                    .setFavorite(category.id, !category.isFavorite)
-                    .catch { e -> Timber.e(e) }
-                    .collect { }
+                categoryRepository.setFavorite(category.id, !category.isFavorite)
             }
         }
 
         fun refreshCategories() {
             viewModelScope.launch {
-                categoryRepository
-                    .getUpdatedCategories()
-                    .onEach {
-                        when (it) {
-                            is ExternalCallStatus.Loading -> {
-                                delay(10.milliseconds)
-                                _isRefreshing.update { true }
-                            }
+                _isRefreshing.update { true }
 
-                            is ExternalCallStatus.Success -> {
-                                delay(10.milliseconds)
-                                _isRefreshing.update { false }
+                val status = categoryRepository.loadUpdatedCategories()
 
-                                val msg = when (it.result.count()) {
-                                    0 -> "No updates available"
-                                    1 -> "1 category updated"
-                                    else -> "${it.result.count()} categories updated"
-                                }
+                _isRefreshing.update { false }
 
-                                errorRepository.showError(msg)
-                            }
-
-                            is ExternalCallStatus.Error -> {
-                                delay(10.milliseconds)
-                                _isRefreshing.update { false }
-
-                                Timber.e(it.message)
-                                Timber.e(it.cause)
-
-                                errorRepository.showError(
-                                    "There was an error loading categories",
-                                )
-                            }
+                when (status) {
+                    is ExternalCallStatus.Success -> {
+                        val msg = when (status.result.count()) {
+                            0 -> "No updates available"
+                            1 -> "1 category updated"
+                            else -> "${status.result.count()} categories updated"
                         }
-                    }.catch { e -> Timber.e(e) }
-                    .launchIn(this)
+
+                        errorRepository.showError(msg)
+                    }
+
+                    is ExternalCallStatus.Error -> {
+                        Timber.e(status.cause, status.message)
+
+                        errorRepository.showError("There was an error loading categories")
+                    }
+                }
             }
         }
     }

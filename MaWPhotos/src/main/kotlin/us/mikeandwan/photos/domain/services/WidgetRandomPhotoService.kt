@@ -150,26 +150,25 @@ class WidgetRandomPhotoService
 
         private suspend fun fetchRandomPhoto(context: Context): PhotoData? {
             return try {
-                val result = randomMediaRepository
-                    .fetch(1)
-                    .first { it !is ExternalCallStatus.Loading }
+                val result = randomMediaRepository.fetch(1)
 
                 if (result is ExternalCallStatus.Error) {
                     errorRepository.logError("WidgetRandomPhotoService: Repository returned error: ${result.message}")
                     return null
                 }
 
-                val successResult = result as? ExternalCallStatus.Success<List<Media>>
-                val media = successResult?.result?.firstOrNull() ?: run {
+                val media = (result as ExternalCallStatus.Success).result.firstOrNull() ?: run {
                     errorRepository.logInfo(
                         "WidgetRandomPhotoService: Random media fetch returned empty list or unexpected status",
                     )
                     return null
                 }
 
-                val category = categoryRepository
-                    .getCategory(media.categoryId)
-                    .first { it != null } ?: run {
+                // asked for rather than waited on: a category that cannot be fetched would otherwise
+                // hold this, and the widget's refresh with it, forever
+                categoryRepository.ensureCategory(media.categoryId)
+
+                val category = categoryRepository.getCategory(media.categoryId).first() ?: run {
                     errorRepository.logError("WidgetRandomPhotoService: Failed to fetch category ${media.categoryId}")
                     return null
                 }

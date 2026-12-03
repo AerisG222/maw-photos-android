@@ -4,7 +4,6 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import us.mikeandwan.photos.domain.MediaRepository
 import us.mikeandwan.photos.domain.models.Comment
@@ -21,15 +20,10 @@ class MediaCommentService
         val comments = _comments.asStateFlow()
 
         suspend fun fetchCommentDetails(media: Media) {
-            mediaRepository
-                .getComments(media.id)
-                .map {
-                    when (it) {
-                        is ExternalCallStatus.Loading -> emptyList()
-                        is ExternalCallStatus.Error -> emptyList()
-                        is ExternalCallStatus.Success -> it.result
-                    }
-                }.collect { _comments.value = it }
+            _comments.value = when (val status = mediaRepository.getComments(media.id)) {
+                is ExternalCallStatus.Error -> emptyList()
+                is ExternalCallStatus.Success -> status.result
+            }
         }
 
         suspend fun addComment(
@@ -37,15 +31,11 @@ class MediaCommentService
             comment: String,
         ) {
             if (comment.isNotBlank()) {
-                mediaRepository
-                    .addComment(media.id, comment)
-                    .collect { result ->
-                        if (result is ExternalCallStatus.Success) {
-                            _comments.update { list ->
-                                list + result.result
-                            }
-                        }
-                    }
+                val result = mediaRepository.addComment(media.id, comment)
+
+                if (result is ExternalCallStatus.Success) {
+                    _comments.update { list -> list + result.result }
+                }
             }
         }
     }

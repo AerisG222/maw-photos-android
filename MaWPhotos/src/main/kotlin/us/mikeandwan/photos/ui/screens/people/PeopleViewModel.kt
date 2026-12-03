@@ -291,21 +291,15 @@ class PeopleViewModel
 
         private fun loadPeople(forceRefresh: Boolean = false) {
             viewModelScope.launch {
-                peopleRepository
-                    .getPeople(forceRefresh)
-                    .collect { status ->
-                        if (status !is ExternalCallStatus.Loading) {
-                            _isLoading.update { false }
-                        }
-                    }
+                peopleRepository.getPeople(forceRefresh)
+
+                _isLoading.update { false }
             }
         }
 
         private fun loadClans(forceRefresh: Boolean = false) {
             viewModelScope.launch {
-                clanRepository
-                    .getClans(forceRefresh)
-                    .collect { }
+                clanRepository.getClans(forceRefresh)
             }
         }
 

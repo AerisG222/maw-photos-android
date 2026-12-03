@@ -71,21 +71,20 @@ class SearchViewModel
 
         fun search(term: String) {
             viewModelScope.launch {
-                searchRepository
-                    .performSearch(
-                        query = term,
-                        searchSource = SearchSource.SearchMenu,
-                    ).collect { }
+                searchRepository.performSearch(
+                    query = term,
+                    searchSource = SearchSource.SearchMenu,
+                )
             }
         }
 
         fun toggleFavorite(category: Category) {
             viewModelScope.launch {
-                categoryRepository
-                    .setFavorite(category.id, !category.isFavorite)
-                    .filterIsInstance<ExternalCallStatus.Success<Category>>()
-                    .catch { e -> Timber.e(e) }
-                    .collect { searchRepository.updateCategory(it.result) }
+                val status = categoryRepository.setFavorite(category.id, !category.isFavorite)
+
+                if (status is ExternalCallStatus.Success) {
+                    searchRepository.updateCategory(status.result)
+                }
             }
         }
 
@@ -99,25 +98,19 @@ class SearchViewModel
 
         private fun applyFilters(filters: MediaFilters) {
             viewModelScope.launch {
-                searchRepository
-                    .applyFilters(filters)
-                    .collect { }
+                searchRepository.applyFilters(filters)
             }
         }
 
         fun retrySearch() {
             viewModelScope.launch {
-                searchRepository
-                    .retrySearch()
-                    .collect { }
+                searchRepository.retrySearch()
             }
         }
 
         fun continueSearch() {
             viewModelScope.launch {
-                searchRepository
-                    .continueSearch()
-                    .collect { }
+                searchRepository.continueSearch()
             }
         }
     }
