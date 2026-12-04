@@ -7,6 +7,7 @@ import androidx.test.filters.LargeTest
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
@@ -171,18 +172,34 @@ class BaselineProfileGenerator {
         device.waitForIdle()
     }
 
+    /**
+     * Flings the grid tagged [tag] once.
+     *
+     * The grid found can be the one on its way out: opening a place swaps one level's grid for the
+     * next under a transition, and both carry the same tag until it ends. Flinging the outgoing one
+     * throws [StaleObjectException] once it is gone, so it is looked up again and the fling retried
+     * rather than letting the whole run fail over a profile that only wanted the scroll.
+     */
     private fun MacrobenchmarkScope.scrollGrid(tag: String = MEDIA_GRID_TAG) {
-        device.wait(Until.findObject(By.res(tag)), UI_TIMEOUT_MS)
-        device.findObject(By.res(tag))?.apply {
-            // Keep the gesture away from the screen edges (system gesture insets).
-            setGestureMargin(device.displayWidth / 5)
-            fling(Direction.DOWN)
+        repeat(SCROLL_ATTEMPTS) {
+            val grid = device.wait(Until.findObject(By.res(tag)), UI_TIMEOUT_MS) ?: return
+
+            try {
+                // Keep the gesture away from the screen edges (system gesture insets).
+                grid.setGestureMargin(device.displayWidth / 5)
+                grid.fling(Direction.DOWN)
+                device.waitForIdle()
+                return
+            } catch (e: StaleObjectException) {
+                device.waitForIdle()
+            }
         }
-        device.waitForIdle()
     }
 
     private companion object {
         const val UI_TIMEOUT_MS = 10_000L
+
+        const val SCROLL_ATTEMPTS = 3
 
         // Comfortably longer than the drawer's slide-in, which is a few hundred milliseconds.
         const val DRAWER_SETTLE_MS = 1_000L
