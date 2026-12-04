@@ -136,6 +136,12 @@ class MawPhotosAppViewModel
             searchRepository.clearSearch()
         }
 
+        fun removeSearchTerm(term: String) {
+            viewModelScope.launch {
+                searchRepository.removeFromHistory(term)
+            }
+        }
+
         fun clearSearchHistory() {
             viewModelScope.launch {
                 searchRepository.clearHistory()

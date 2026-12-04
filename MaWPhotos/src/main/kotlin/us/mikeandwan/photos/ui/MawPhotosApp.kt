@@ -328,6 +328,7 @@ private fun AppNavigationRail(
             vm.clearRandomPhotos()
             appActions.closeDrawer()
         },
+        removeSearchTerm = vm::removeSearchTerm,
         clearSearchHistory = vm::clearSearchHistory,
         navigateToCategories = { appActions.navigateToCategories(null) },
         navigateToCategoriesByYear = { appActions.navigateToCategories(it) },

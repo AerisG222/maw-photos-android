@@ -63,6 +63,10 @@ class SearchRepository
                 .getSearchTerms()
                 .map { history -> history.map { it.toDomainSearchHistory() } }
 
+        suspend fun removeFromHistory(term: String) {
+            searchHistoryDao.removeSearchTerm(term)
+        }
+
         suspend fun clearHistory() {
             searchHistoryDao.clearHistory()
         }

@@ -39,6 +39,7 @@
 
     <!-- search subnav -->
     <string name="clear_search_history">Clear History</string>
+    <string name="search_history_remove">Remove %1$s from history</string>
 
     <!-- search -->
     <string name="filters">Filters</string>

@@ -14,6 +14,9 @@ interface SearchHistoryDao {
     @Upsert
     suspend fun addSearchTerm(term: SearchHistory)
 
+    @Query("DELETE FROM search_history WHERE term = :term")
+    suspend fun removeSearchTerm(term: String)
+
     @Query("DELETE FROM search_history")
     suspend fun clearHistory()
 

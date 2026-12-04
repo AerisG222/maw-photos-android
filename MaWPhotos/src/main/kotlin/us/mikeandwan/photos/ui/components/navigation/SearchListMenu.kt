@@ -27,6 +27,7 @@ import us.mikeandwan.photos.domain.models.SearchHistory
 fun SearchListMenu(
     recentSearchTerms: List<SearchHistory>,
     onTermSelected: (String) -> Unit,
+    onRemoveTerm: (String) -> Unit,
     onClearSearchHistory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -54,11 +55,12 @@ fun SearchListMenu(
             LazyColumn {
                 itemsIndexed(
                     recentSearchTerms,
-                    key = { index, item -> item.term },
+                    key = { _, item -> item.term },
                 ) { index, term ->
                     SearchListItem(
-                        term.term,
-                        { newTerm -> onTermSelected(newTerm) },
+                        term = term.term,
+                        onTermSelected = onTermSelected,
+                        onRemove = onRemoveTerm,
                     )
 
                     if (index != recentSearchTerms.size - 1) {

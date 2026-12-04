@@ -30,6 +30,7 @@ fun NavigationRail(
     activeFeedSubject: MediaFeedSubject?,
     recentSearchTerms: List<SearchHistory>,
     navigateToSearchWithTerm: (String) -> Unit,
+    removeSearchTerm: (String) -> Unit,
     clearSearchHistory: () -> Unit,
     clearRandomPhotos: () -> Unit,
     activeYear: Int,
@@ -161,6 +162,7 @@ fun NavigationRail(
                     SearchListMenu(
                         recentSearchTerms = recentSearchTerms,
                         onTermSelected = { term -> navigateToSearchWithTerm(term) },
+                        onRemoveTerm = removeSearchTerm,
                         onClearSearchHistory = { clearSearchHistory() },
                     )
                 }
