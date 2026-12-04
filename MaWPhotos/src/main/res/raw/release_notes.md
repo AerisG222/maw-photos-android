@@ -1,5 +1,14 @@
 # Release Notes
 
+## v9.17 : 12/04/2026
+
+- refreshed look with Material 3 Expressive: a floating toolbar when viewing photos, and new loading and pull to refresh indicators
+- remove a single search from the recent searches list
+- favorite toggles are easier to tap and work better with screen readers
+- the favorite heart on the photo toolbar now turns yellow when set
+- minor fixes and enhancements
+- dependency updates
+
 ## v9.16 : 11/24/2026
 
 - new video player with play/pause, a seek bar, and the elapsed and total time, which hide while a video plays and come back with a tap
