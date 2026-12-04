@@ -18,9 +18,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import us.mikeandwan.photos.domain.CategoryPreferenceRepository
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.ErrorRepository
+import us.mikeandwan.photos.data.repository.CategoryPreferenceRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
 import us.mikeandwan.photos.domain.models.Category
 import us.mikeandwan.photos.domain.models.CategoryPreference
 import us.mikeandwan.photos.domain.models.ExternalCallStatus

@@ -56,45 +56,37 @@ private fun SettingsRoute(vm: SettingsViewModel = hiltViewModel()) {
     SettingsScreen(
         uiState = uiState,
         permissionPostNotificationAllowed = permissionPostNotificationAllowed,
-        onNotificationDoNotifyChange = { doNotify ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && doNotify &&
-                !context.areNotificationsPermitted()
-            ) {
-                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                vm.setNotificationDoNotify(doNotify)
+        onAction = { action ->
+            // the ones that need the activity are handled here, and everything else is the view
+            // model's to apply
+            when (action) {
+                is SettingsAction.SetNotificationDoNotify -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && action.value &&
+                        !context.areNotificationsPermitted()
+                    ) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        vm.setNotificationDoNotify(action.value)
+                    }
+                }
+
+                is SettingsAction.SetRandomShowWidgetInfo -> {
+                    vm.setRandomShowWidgetInfo(action.value, context)
+                }
+
+                SettingsAction.Logout -> {
+                    vm.logout(context)
+                    appActions.navigateToLogin()
+                }
+
+                SettingsAction.Reauthorize -> {
+                    vm.reauthorize(context)
+                }
+
+                else -> {
+                    vm.onAction(action)
+                }
             }
         },
-        onNotificationDoVibrateChange = { vm.setNotificationDoVibrate(it) },
-        onCategoryDisplayTypeChange = { vm.setCategoryDisplayType(it) },
-        onPhotoSlideshowIntervalChange = { vm.setPhotoSlideshowInterval(it) },
-        onRandomSlideshowIntervalChange = { vm.setRandomSlideshowInterval(it) },
-        onRandomShowWidgetInfoChange = { vm.setRandomShowWidgetInfo(it, context) },
-        onSearchQueryCountChange = { vm.setSearchQueryCount(it) },
-        onSearchDisplayTypeChange = { vm.setSearchDisplayType(it) },
-        onPeopleShowNamesChange = { vm.setPeopleShowNames(it) },
-        onPeopleShowMediaCountsChange = { vm.setPeopleShowMediaCounts(it) },
-        onPeopleShowClansChange = { vm.setPeopleShowClans(it) },
-        onPeopleShowCategoryYearChange = { vm.setPeopleShowCategoryYear(it) },
-        onPeopleShowCategoryTitleChange = { vm.setPeopleShowCategoryTitle(it) },
-        onPlaceShowCategoryYearChange = { vm.setPlaceShowCategoryYear(it) },
-        onPlaceShowCategoryTitleChange = { vm.setPlaceShowCategoryTitle(it) },
-        onMediaShowFaceHighlightsChange = { vm.setMediaShowFaceHighlights(it) },
-        onCategoryFiltersChange = { vm.setCategoryFilters(it) },
-        onMediaFiltersChange = { vm.setMediaFilters(it) },
-        onSearchFiltersChange = { vm.setSearchFilters(it) },
-        onPeopleFiltersChange = { vm.setPeopleFilters(it) },
-        onPeopleFeedFiltersChange = { vm.setPeopleFeedFilters(it) },
-        onPlaceFeedFiltersChange = { vm.setPlaceFeedFilters(it) },
-        onPeopleFeedShuffledChange = { vm.setPeopleFeedShuffled(it) },
-        onPlaceFeedShuffledChange = { vm.setPlaceFeedShuffled(it) },
-        onToggleDeveloperMode = { vm.toggleDeveloperMode(it) },
-        onClearLogs = { vm.clearLogs() },
-        onClearCache = { vm.clearCache() },
-        onLogout = {
-            vm.logout(context)
-            appActions.navigateToLogin()
-        },
-        onReauthorize = { vm.reauthorize(context) },
     )
 }

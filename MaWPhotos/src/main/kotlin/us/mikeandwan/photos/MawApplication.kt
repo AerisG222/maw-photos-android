@@ -17,11 +17,10 @@ import dagger.hilt.android.HiltAndroidApp
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import us.mikeandwan.photos.authorization.LegacyCredentialPurge
+import us.mikeandwan.photos.di.ApplicationScope
 import us.mikeandwan.photos.workers.RandomPhotoWorker
 import us.mikeandwan.photos.workers.UpdateCategoriesWorker
 
@@ -39,7 +38,9 @@ class MawApplication :
     @Inject
     lateinit var legacyCredentialPurge: LegacyCredentialPurge
 
-    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Inject
+    @ApplicationScope
+    lateinit var applicationScope: CoroutineScope
 
     override fun newImageLoader(context: android.content.Context): ImageLoader = imageLoader
 

@@ -15,10 +15,10 @@ import javax.inject.Singleton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.first
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.ErrorRepository
-import us.mikeandwan.photos.domain.RandomMediaRepository
-import us.mikeandwan.photos.domain.RandomPreferenceRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
+import us.mikeandwan.photos.data.repository.RandomPreferenceRepository
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.ui.widgets.RandomPhotoWidget

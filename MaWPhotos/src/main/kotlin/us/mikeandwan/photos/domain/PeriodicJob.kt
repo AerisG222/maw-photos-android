@@ -2,10 +2,7 @@ package us.mikeandwan.photos.domain
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,12 +12,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/**
+ * Runs [func] every [intervalMillis] while started, on the [scope] of whoever owns it - so it ends with
+ * that owner rather than on a scope of its own that nothing else could reach.
+ */
 class PeriodicJob(
+    scope: CoroutineScope,
     doJob: Boolean = false,
     intervalMillis: Long = 3000,
     private val func: suspend () -> Unit,
 ) {
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var job: Job? = null
     private val _doJob = MutableStateFlow(doJob)
     private val _intervalMillis = MutableStateFlow(intervalMillis)
@@ -35,22 +36,17 @@ class PeriodicJob(
         _doJob.update { false }
     }
 
-    /**
-     * Stops the job for good, for an owner that is going away.
-     *
-     * The loop below runs on a scope of this object's own making, which nothing else can reach - so
-     * without this it outlives whoever created it, and one is created per pager.
-     */
+    /** Stops the job for good, ahead of its owner's scope going if the owner needs it sooner. */
     fun cancel() {
         stop()
-        scope.cancel()
+        loop.cancel()
     }
 
     fun setIntervalMillis(millis: Long) {
         _intervalMillis.update { millis }
     }
 
-    init {
+    private val loop =
         scope.launch {
             combine(_doJob, _intervalMillis) { run, interval -> run to interval }
                 .distinctUntilChanged()
@@ -66,5 +62,4 @@ class PeriodicJob(
                     }
                 }
         }
-    }
 }

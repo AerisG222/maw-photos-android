@@ -8,15 +8,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.ErrorRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
+import us.mikeandwan.photos.di.ApplicationScope
 import us.mikeandwan.photos.domain.services.WidgetRandomPhotoService
 
 class RandomPhotoWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget = RandomPhotoWidget()
-
-    private val scope = MainScope()
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)
@@ -24,6 +23,11 @@ class RandomPhotoWidgetReceiver : GlanceAppWidgetReceiver() {
         fun widgetRandomPhotoService(): WidgetRandomPhotoService
 
         fun errorRepository(): ErrorRepository
+
+        // the fetch outlives this receiver's call, so it runs on the process's own scope rather
+        // than on one made per receiver and never cancelled
+        @ApplicationScope
+        fun applicationScope(): CoroutineScope
     }
 
     override fun onUpdate(
@@ -41,6 +45,7 @@ class RandomPhotoWidgetReceiver : GlanceAppWidgetReceiver() {
 
         val service = entryPoint.widgetRandomPhotoService()
         val errorRepository = entryPoint.errorRepository()
+        val scope = entryPoint.applicationScope()
 
         // Trigger an immediate fetch when widgets are added or updated
         scope.launch {

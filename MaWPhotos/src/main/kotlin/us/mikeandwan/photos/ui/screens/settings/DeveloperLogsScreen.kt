@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import us.mikeandwan.photos.database.DeveloperLog
+import us.mikeandwan.photos.data.database.DeveloperLog
 
 @Composable
 fun DeveloperLogsScreen(

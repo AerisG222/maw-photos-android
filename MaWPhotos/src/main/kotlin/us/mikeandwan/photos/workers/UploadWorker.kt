@@ -13,15 +13,16 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
 import java.net.HttpURLConnection
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import us.mikeandwan.photos.R
-import us.mikeandwan.photos.api.ApiResult
-import us.mikeandwan.photos.api.UploadApiClient
-import us.mikeandwan.photos.domain.FileStorageRepository
-import us.mikeandwan.photos.domain.NotificationIdRepository
-import us.mikeandwan.photos.domain.NotificationPreferenceRepository
+import us.mikeandwan.photos.data.api.ApiResult
+import us.mikeandwan.photos.data.api.UploadApiClient
+import us.mikeandwan.photos.data.repository.FileStorageRepository
+import us.mikeandwan.photos.data.repository.NotificationIdRepository
+import us.mikeandwan.photos.data.repository.NotificationPreferenceRepository
+import us.mikeandwan.photos.di.IoDispatcher
 import us.mikeandwan.photos.ui.MainActivity
 import us.mikeandwan.photos.utils.NOTIFICATION_CHANNEL_ID_UPLOAD_FILES
 import us.mikeandwan.photos.utils.PendingIntentFlagHelper
@@ -37,6 +38,7 @@ class UploadWorker
         private val notificationManager: NotificationManager,
         private val fileStorageRepository: FileStorageRepository,
         private val notificationIdRepository: NotificationIdRepository,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : CoroutineWorker(appContext, params) {
         companion object {
             const val KEY_FILENAME = "filename"
@@ -45,7 +47,7 @@ class UploadWorker
         }
 
         override suspend fun doWork(): Result =
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 val file = inputData.getString(KEY_FILENAME)
                 val fileToUpload = getValidatedFile(file)
                     ?: return@withContext Result.failure(

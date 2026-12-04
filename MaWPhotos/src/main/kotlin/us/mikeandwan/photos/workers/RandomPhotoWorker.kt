@@ -7,7 +7,7 @@ import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlin.coroutines.cancellation.CancellationException
-import us.mikeandwan.photos.domain.ErrorRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
 import us.mikeandwan.photos.domain.services.WidgetRandomPhotoService
 
 @HiltWorker

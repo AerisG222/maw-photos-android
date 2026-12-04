@@ -11,16 +11,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import us.mikeandwan.photos.authorization.AuthService
 import us.mikeandwan.photos.authorization.ScopeAccess
-import us.mikeandwan.photos.database.DeveloperLog
-import us.mikeandwan.photos.domain.CategoryPreferenceRepository
-import us.mikeandwan.photos.domain.ErrorRepository
-import us.mikeandwan.photos.domain.FileStorageRepository
-import us.mikeandwan.photos.domain.MediaPreferenceRepository
-import us.mikeandwan.photos.domain.NotificationPreferenceRepository
-import us.mikeandwan.photos.domain.PeoplePreferenceRepository
-import us.mikeandwan.photos.domain.PlacePreferenceRepository
-import us.mikeandwan.photos.domain.RandomPreferenceRepository
-import us.mikeandwan.photos.domain.SearchPreferenceRepository
+import us.mikeandwan.photos.data.database.DeveloperLog
+import us.mikeandwan.photos.data.repository.CategoryPreferenceRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
+import us.mikeandwan.photos.data.repository.FileStorageRepository
+import us.mikeandwan.photos.data.repository.MediaPreferenceRepository
+import us.mikeandwan.photos.data.repository.NotificationPreferenceRepository
+import us.mikeandwan.photos.data.repository.PeoplePreferenceRepository
+import us.mikeandwan.photos.data.repository.PlacePreferenceRepository
+import us.mikeandwan.photos.data.repository.RandomPreferenceRepository
+import us.mikeandwan.photos.data.repository.SearchPreferenceRepository
 import us.mikeandwan.photos.domain.models.CategoryDisplayType
 import us.mikeandwan.photos.domain.models.CategoryPreference
 import us.mikeandwan.photos.domain.models.MediaFilters
@@ -135,31 +135,96 @@ class SettingsViewModel
                 )
             }.stateIn(viewModelScope, WhileSubscribed(5000), SettingsUiState())
 
+        /**
+         * Applies a change from the settings screen.  The few that need the activity - the
+         * notification permission, the widget, signing in and out - are the route's to handle, and
+         * are ignored here.
+         */
+        fun onAction(action: SettingsAction) {
+            when (action) {
+                is SettingsAction.SetNotificationDoVibrate -> setNotificationDoVibrate(action.value)
+
+                is SettingsAction.SetCategoryDisplayType -> setCategoryDisplayType(action.value)
+
+                is SettingsAction.SetPhotoSlideshowInterval -> setPhotoSlideshowInterval(action.value)
+
+                is SettingsAction.SetRandomSlideshowInterval -> setRandomSlideshowInterval(action.value)
+
+                is SettingsAction.SetSearchQueryCount -> setSearchQueryCount(action.value)
+
+                is SettingsAction.SetSearchDisplayType -> setSearchDisplayType(action.value)
+
+                is SettingsAction.SetPeopleShowNames -> setPeopleShowNames(action.value)
+
+                is SettingsAction.SetPeopleShowMediaCounts -> setPeopleShowMediaCounts(action.value)
+
+                is SettingsAction.SetPeopleShowClans -> setPeopleShowClans(action.value)
+
+                is SettingsAction.SetPeopleShowCategoryYear -> setPeopleShowCategoryYear(action.value)
+
+                is SettingsAction.SetPeopleShowCategoryTitle -> setPeopleShowCategoryTitle(action.value)
+
+                is SettingsAction.SetPlaceShowCategoryYear -> setPlaceShowCategoryYear(action.value)
+
+                is SettingsAction.SetPlaceShowCategoryTitle -> setPlaceShowCategoryTitle(action.value)
+
+                is SettingsAction.SetMediaShowFaceHighlights -> setMediaShowFaceHighlights(action.value)
+
+                is SettingsAction.SetCategoryFilters -> setCategoryFilters(action.filters)
+
+                is SettingsAction.SetMediaFilters -> setMediaFilters(action.filters)
+
+                is SettingsAction.SetSearchFilters -> setSearchFilters(action.filters)
+
+                is SettingsAction.SetPeopleFilters -> setPeopleFilters(action.filters)
+
+                is SettingsAction.SetPeopleFeedFilters -> setPeopleFeedFilters(action.filters)
+
+                is SettingsAction.SetPlaceFeedFilters -> setPlaceFeedFilters(action.filters)
+
+                is SettingsAction.SetPeopleFeedShuffled -> setPeopleFeedShuffled(action.value)
+
+                is SettingsAction.SetPlaceFeedShuffled -> setPlaceFeedShuffled(action.value)
+
+                is SettingsAction.ToggleDeveloperMode -> toggleDeveloperMode(action.code)
+
+                is SettingsAction.ClearLogs -> clearLogs()
+
+                is SettingsAction.ClearCache -> clearCache()
+
+                is SettingsAction.SetNotificationDoNotify,
+                is SettingsAction.SetRandomShowWidgetInfo,
+                SettingsAction.Logout,
+                SettingsAction.Reauthorize,
+                -> Unit
+            }
+        }
+
         fun setNotificationDoNotify(doNotify: Boolean) {
             viewModelScope.launch {
                 notificationPreferenceRepository.setDoNotify(doNotify)
             }
         }
 
-        fun setNotificationDoVibrate(doVibrate: Boolean) {
+        private fun setNotificationDoVibrate(doVibrate: Boolean) {
             viewModelScope.launch {
                 notificationPreferenceRepository.setDoVibrate(doVibrate)
             }
         }
 
-        fun setCategoryDisplayType(categoryDisplayType: CategoryDisplayType) {
+        private fun setCategoryDisplayType(categoryDisplayType: CategoryDisplayType) {
             viewModelScope.launch {
                 categoryPreferenceRepository.setCategoryDisplayType(categoryDisplayType)
             }
         }
 
-        fun setPhotoSlideshowInterval(slideshowInterval: Int) {
+        private fun setPhotoSlideshowInterval(slideshowInterval: Int) {
             viewModelScope.launch {
                 mediaPreferenceRepository.setSlideshowIntervalSeconds(slideshowInterval)
             }
         }
 
-        fun setRandomSlideshowInterval(slideshowInterval: Int) {
+        private fun setRandomSlideshowInterval(slideshowInterval: Int) {
             viewModelScope.launch {
                 randomPreferenceRepository.setSlideshowIntervalSeconds(slideshowInterval)
             }
@@ -175,19 +240,19 @@ class SettingsViewModel
             }
         }
 
-        fun setSearchQueryCount(searchQueryCount: Int) {
+        private fun setSearchQueryCount(searchQueryCount: Int) {
             viewModelScope.launch {
                 searchPreferenceRepository.setSearchesToSaveCount(searchQueryCount)
             }
         }
 
-        fun setSearchDisplayType(searchDisplayType: CategoryDisplayType) {
+        private fun setSearchDisplayType(searchDisplayType: CategoryDisplayType) {
             viewModelScope.launch {
                 searchPreferenceRepository.setSearchDisplayType(searchDisplayType)
             }
         }
 
-        fun toggleDeveloperMode(code: String) {
+        private fun toggleDeveloperMode(code: String) {
             if (errorRepository.toggleDeveloperMode(code)) {
                 val msg = if (errorRepository.isDeveloperMode.value) {
                     "Developer mode enabled"
@@ -201,110 +266,110 @@ class SettingsViewModel
             }
         }
 
-        fun clearLogs() {
+        private fun clearLogs() {
             viewModelScope.launch {
                 errorRepository.clearLogs()
             }
         }
 
-        fun clearCache() {
+        private fun clearCache() {
             viewModelScope.launch {
                 fileStorageRepository.clearImageCache()
                 errorRepository.showError("Cache cleared")
             }
         }
 
-        fun setPeopleShowNames(show: Boolean) {
+        private fun setPeopleShowNames(show: Boolean) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setShowNames(show)
             }
         }
 
-        fun setPeopleShowMediaCounts(show: Boolean) {
+        private fun setPeopleShowMediaCounts(show: Boolean) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setShowMediaCounts(show)
             }
         }
 
-        fun setPeopleShowCategoryYear(show: Boolean) {
+        private fun setPeopleShowCategoryYear(show: Boolean) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setShowCategoryYear(show)
             }
         }
 
-        fun setPeopleShowCategoryTitle(show: Boolean) {
+        private fun setPeopleShowCategoryTitle(show: Boolean) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setShowCategoryTitle(show)
             }
         }
 
-        fun setPlaceShowCategoryYear(show: Boolean) {
+        private fun setPlaceShowCategoryYear(show: Boolean) {
             viewModelScope.launch {
                 placePreferenceRepository.setShowCategoryYear(show)
             }
         }
 
-        fun setPlaceShowCategoryTitle(show: Boolean) {
+        private fun setPlaceShowCategoryTitle(show: Boolean) {
             viewModelScope.launch {
                 placePreferenceRepository.setShowCategoryTitle(show)
             }
         }
 
-        fun setPeopleShowClans(show: Boolean) {
+        private fun setPeopleShowClans(show: Boolean) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setShowClans(show)
             }
         }
 
-        fun setCategoryFilters(filters: MediaFilters) {
+        private fun setCategoryFilters(filters: MediaFilters) {
             viewModelScope.launch {
                 categoryPreferenceRepository.setFilters(filters)
             }
         }
 
-        fun setMediaFilters(filters: MediaFilters) {
+        private fun setMediaFilters(filters: MediaFilters) {
             viewModelScope.launch {
                 mediaPreferenceRepository.setFilters(filters)
             }
         }
 
-        fun setSearchFilters(filters: MediaFilters) {
+        private fun setSearchFilters(filters: MediaFilters) {
             viewModelScope.launch {
                 searchPreferenceRepository.setFilters(filters)
             }
         }
 
-        fun setPeopleFilters(filters: MediaFilters) {
+        private fun setPeopleFilters(filters: MediaFilters) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setFilters(filters)
             }
         }
 
-        fun setPeopleFeedShuffled(shuffled: Boolean) {
+        private fun setPeopleFeedShuffled(shuffled: Boolean) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setFeedShuffled(shuffled)
             }
         }
 
-        fun setPlaceFeedShuffled(shuffled: Boolean) {
+        private fun setPlaceFeedShuffled(shuffled: Boolean) {
             viewModelScope.launch {
                 placePreferenceRepository.setFeedShuffled(shuffled)
             }
         }
 
-        fun setPeopleFeedFilters(filters: MediaFilters) {
+        private fun setPeopleFeedFilters(filters: MediaFilters) {
             viewModelScope.launch {
                 peoplePreferenceRepository.setFeedFilters(filters)
             }
         }
 
-        fun setPlaceFeedFilters(filters: MediaFilters) {
+        private fun setPlaceFeedFilters(filters: MediaFilters) {
             viewModelScope.launch {
                 placePreferenceRepository.setFeedFilters(filters)
             }
         }
 
-        fun setMediaShowFaceHighlights(show: Boolean) {
+        private fun setMediaShowFaceHighlights(show: Boolean) {
             viewModelScope.launch {
                 mediaPreferenceRepository.setShowFaceHighlights(show)
             }

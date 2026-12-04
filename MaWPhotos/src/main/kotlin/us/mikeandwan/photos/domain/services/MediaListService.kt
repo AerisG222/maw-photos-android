@@ -28,13 +28,13 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
 import us.mikeandwan.photos.authorization.AuthService
 import us.mikeandwan.photos.authorization.ScopeAccess
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.ErrorRepository
-import us.mikeandwan.photos.domain.FileStorageRepository
-import us.mikeandwan.photos.domain.MediaFeedRepository
-import us.mikeandwan.photos.domain.MediaPreferenceRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
+import us.mikeandwan.photos.data.repository.FileStorageRepository
+import us.mikeandwan.photos.data.repository.MediaFeedRepository
+import us.mikeandwan.photos.data.repository.MediaPreferenceRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
 import us.mikeandwan.photos.domain.PeriodicJob
-import us.mikeandwan.photos.domain.RandomMediaRepository
 import us.mikeandwan.photos.domain.models.Category
 import us.mikeandwan.photos.domain.models.Comment
 import us.mikeandwan.photos.domain.models.FaceHighlight
@@ -201,7 +201,7 @@ class MediaListService
         private var sourceMedia: StateFlow<List<Media>> = media
         private var isLoadingMore: StateFlow<Boolean> = MutableStateFlow(false)
         private val activeId = MutableStateFlow(Uuid.NIL)
-        private val slideshowJob = PeriodicJob { moveNext() }
+        private val slideshowJob = PeriodicJob(scope) { moveNext() }
 
         init {
             // this is scoped to the view model it was made for, so it stops when that does: the
@@ -209,7 +209,7 @@ class MediaListService
             // one screen, and would otherwise hold this and its state for the rest of the session,
             // once per pager ever opened.  a configuration change keeps the view model, and so this.
             viewModelLifecycle.addOnClearedListener {
-                slideshowJob.cancel()
+                // the slideshow runs on this scope too, so it goes with it
                 scope.cancel()
             }
         }

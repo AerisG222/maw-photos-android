@@ -3,7 +3,7 @@ package us.mikeandwan.photos.ui.screens.random
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.RandomMediaRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
 
 abstract class BaseRandomViewModel(
     protected val randomMediaRepository: RandomMediaRepository,

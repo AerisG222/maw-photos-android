@@ -10,11 +10,11 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import us.mikeandwan.photos.domain.MediaRepository
+import us.mikeandwan.photos.data.repository.MediaRepository
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.models.MediaType
-import us.mikeandwan.photos.api.Media as ApiMedia
+import us.mikeandwan.photos.data.api.Media as ApiMedia
 import kotlin.uuid.Uuid
 
 class MediaFavoriteServiceTest {

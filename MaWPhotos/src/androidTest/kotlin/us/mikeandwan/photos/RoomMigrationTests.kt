@@ -6,8 +6,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.IOException
 import org.junit.Rule
 import org.junit.Test
-import us.mikeandwan.photos.database.MawDatabase
-import us.mikeandwan.photos.database.migrations.ALL_MIGRATIONS
+import us.mikeandwan.photos.data.database.MawDatabase
+import us.mikeandwan.photos.data.database.migrations.ALL_MIGRATIONS
 
 class RoomMigrationTests {
     private val testDb = "migration-test"

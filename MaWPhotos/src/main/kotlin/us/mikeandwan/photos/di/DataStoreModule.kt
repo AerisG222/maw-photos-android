@@ -10,12 +10,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
-import us.mikeandwan.photos.database.MawDatabase
-import us.mikeandwan.photos.datastore.RoomPreferencesImport
-import us.mikeandwan.photos.datastore.UserPreferences
-import us.mikeandwan.photos.datastore.UserPreferencesSerializer
+import us.mikeandwan.photos.data.database.MawDatabase
+import us.mikeandwan.photos.data.datastore.RoomPreferencesImport
+import us.mikeandwan.photos.data.datastore.UserPreferences
+import us.mikeandwan.photos.data.datastore.UserPreferencesSerializer
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -28,6 +28,7 @@ object DataStoreModule {
     fun provideUserPreferencesDataStore(
         application: Application,
         mawDatabase: MawDatabase,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): DataStore<UserPreferences> =
         DataStore
             .Builder(
@@ -37,7 +38,7 @@ object DataStoreModule {
                         produceFile = { application.dataStoreFile(USER_PREFERENCES_FILE) },
                     ),
                 // must outlive every collector, so it lives as long as the process (never a viewModelScope)
-                context = Dispatchers.IO + SupervisorJob(),
+                context = ioDispatcher + SupervisorJob(),
             )
             // settings that cannot be read are not worth refusing to start over
             .setCorruptionHandler(ReplaceFileCorruptionHandler { UserPreferencesSerializer.defaultValue })

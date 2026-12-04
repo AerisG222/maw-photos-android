@@ -7,13 +7,13 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
-import us.mikeandwan.photos.database.CategoryDao
-import us.mikeandwan.photos.database.DeveloperLogDao
-import us.mikeandwan.photos.database.MawDatabase
-import us.mikeandwan.photos.database.ScaleDao
-import us.mikeandwan.photos.database.SearchHistoryDao
-import us.mikeandwan.photos.database.YearDao
-import us.mikeandwan.photos.database.migrations.ALL_MIGRATIONS
+import us.mikeandwan.photos.data.database.CategoryDao
+import us.mikeandwan.photos.data.database.DeveloperLogDao
+import us.mikeandwan.photos.data.database.MawDatabase
+import us.mikeandwan.photos.data.database.ScaleDao
+import us.mikeandwan.photos.data.database.SearchHistoryDao
+import us.mikeandwan.photos.data.database.YearDao
+import us.mikeandwan.photos.data.database.migrations.ALL_MIGRATIONS
 
 @Module
 @InstallIn(SingletonComponent::class)

@@ -11,7 +11,7 @@ import kotlin.time.Clock
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import us.mikeandwan.photos.domain.MediaRepository
+import us.mikeandwan.photos.data.repository.MediaRepository
 import us.mikeandwan.photos.domain.models.Comment
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Media

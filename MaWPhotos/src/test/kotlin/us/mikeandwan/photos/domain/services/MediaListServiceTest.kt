@@ -37,15 +37,15 @@ import org.junit.Before
 import org.junit.Test
 import us.mikeandwan.photos.authorization.AuthService
 import us.mikeandwan.photos.authorization.ScopeAccess
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.ErrorRepository
-import us.mikeandwan.photos.domain.FileStorageRepository
-import us.mikeandwan.photos.domain.MediaFaceRepository
-import us.mikeandwan.photos.domain.MediaFeedRepository
-import us.mikeandwan.photos.domain.MediaPreferenceRepository
-import us.mikeandwan.photos.domain.PeopleRepository
-import us.mikeandwan.photos.domain.PlaceRepository
-import us.mikeandwan.photos.domain.RandomMediaRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
+import us.mikeandwan.photos.data.repository.FileStorageRepository
+import us.mikeandwan.photos.data.repository.MediaFaceRepository
+import us.mikeandwan.photos.data.repository.MediaFeedRepository
+import us.mikeandwan.photos.data.repository.MediaPreferenceRepository
+import us.mikeandwan.photos.data.repository.PeopleRepository
+import us.mikeandwan.photos.data.repository.PlaceRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
 import us.mikeandwan.photos.domain.models.Comment
 import us.mikeandwan.photos.domain.models.DetectedFace
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
@@ -307,7 +307,8 @@ class MediaListServiceTest {
         awaitState { !it.isSlideshowPlaying }
     }
 
-    // the slideshow runs on its own dispatcher in real time, out of reach of the test scheduler
+    // waited for off the test's own dispatcher, which leaves the scheduler idle and so free to move the
+    // slideshow's delays on
     private suspend fun awaitState(predicate: (MediaListState) -> Boolean) {
         withContext(Dispatchers.Default) {
             withTimeout(5.seconds) {
@@ -729,8 +730,8 @@ class MediaListServiceTest {
 
     @After
     fun tearDown() {
-        // the service runs on a scope of its own, and its slideshow on another - left open, a tick
-        // from one test lands on whichever test is running by then, or on the gap between two
+        // the service and its slideshow run on a scope of its own - left open, a tick from one test
+        // lands on whichever test is running by then, or on the gap between two
         viewModelLifecycle.clear()
         Dispatchers.resetMain()
         unmockkAll()

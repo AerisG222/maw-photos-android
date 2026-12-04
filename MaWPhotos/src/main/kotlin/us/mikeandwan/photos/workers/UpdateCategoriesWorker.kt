@@ -12,9 +12,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import us.mikeandwan.photos.R
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.NotificationIdRepository
-import us.mikeandwan.photos.domain.NotificationPreferenceRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.NotificationIdRepository
+import us.mikeandwan.photos.data.repository.NotificationPreferenceRepository
 import us.mikeandwan.photos.domain.models.Category
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.ui.MainActivity

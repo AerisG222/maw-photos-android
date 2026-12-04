@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.FileStorageRepository
+import us.mikeandwan.photos.data.repository.FileStorageRepository
 
 data class UploadUiState(
     val filesToUpload: List<File> = emptyList(),

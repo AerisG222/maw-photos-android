@@ -3,7 +3,7 @@ package us.mikeandwan.photos.workers
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import us.mikeandwan.photos.api.ApiResult
+import us.mikeandwan.photos.data.api.ApiResult
 
 class UploadOutcomeTest {
     @Test

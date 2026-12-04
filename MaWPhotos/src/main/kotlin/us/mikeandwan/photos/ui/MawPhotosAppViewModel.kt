@@ -1,6 +1,5 @@
 package us.mikeandwan.photos.ui
 
-import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -8,20 +7,11 @@ import androidx.core.content.IntentCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
-import androidx.work.BackoffPolicy
-import androidx.work.Constraints
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
-import androidx.work.workDataOf
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.File
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,20 +27,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 import us.mikeandwan.photos.authorization.AuthService
 import us.mikeandwan.photos.authorization.AuthStatus
 import us.mikeandwan.photos.authorization.ScopeAccess
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.ClanRepository
-import us.mikeandwan.photos.domain.ConfigRepository
-import us.mikeandwan.photos.domain.ErrorRepository
-import us.mikeandwan.photos.domain.FileStorageRepository
-import us.mikeandwan.photos.domain.PeopleRepository
-import us.mikeandwan.photos.domain.PlaceRepository
-import us.mikeandwan.photos.domain.RandomMediaRepository
-import us.mikeandwan.photos.domain.SearchRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.ClanRepository
+import us.mikeandwan.photos.data.repository.ConfigRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
+import us.mikeandwan.photos.data.repository.FileStorageRepository
+import us.mikeandwan.photos.data.repository.PeopleRepository
+import us.mikeandwan.photos.data.repository.PlaceRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
+import us.mikeandwan.photos.data.repository.SearchRepository
+import us.mikeandwan.photos.di.IoDispatcher
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Person
 import us.mikeandwan.photos.domain.models.UserStatus
 import us.mikeandwan.photos.ui.screens.upload.UploadNavKey
-import us.mikeandwan.photos.workers.UploadWorker
+import us.mikeandwan.photos.workers.UploadScheduler
 
 @HiltViewModel
 class MawPhotosAppViewModel
@@ -60,13 +51,14 @@ class MawPhotosAppViewModel
         private val categoryRepository: CategoryRepository,
         private val authService: AuthService,
         private val configRepository: ConfigRepository,
-        private val application: Application,
         private val fileStorageRepository: FileStorageRepository,
         private val searchRepository: SearchRepository,
         private val randomMediaRepository: RandomMediaRepository,
         peopleRepository: PeopleRepository,
         clanRepository: ClanRepository,
         placeRepository: PlaceRepository,
+        private val uploadScheduler: UploadScheduler,
+        @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModel() {
         val authenticationStatus = authService.authStatus
         val userStatus = configRepository.userStatus
@@ -219,37 +211,7 @@ class MawPhotosAppViewModel
 
         private fun enqueueUpload(vararg mediaUri: Uri) {
             viewModelScope.launch {
-                mediaUri.forEach {
-                    val file = saveUploadFile(it)
-
-                    if (file != null) {
-                        val constraints = Constraints
-                            .Builder()
-                            .setRequiredNetworkType(NetworkType.UNMETERED)
-                            .build()
-
-                        val data = workDataOf(
-                            UploadWorker.KEY_FILENAME to file.path,
-                        )
-
-                        val work = OneTimeWorkRequestBuilder<UploadWorker>()
-                            .setBackoffCriteria(
-                                BackoffPolicy.EXPONENTIAL,
-                                1,
-                                TimeUnit.MINUTES,
-                            ).setConstraints(constraints)
-                            .setInputData(data)
-                            .build()
-
-                        val workManager = WorkManager.getInstance(application)
-
-                        workManager.enqueueUniqueWork(
-                            "upload ${file.path}",
-                            ExistingWorkPolicy.REPLACE,
-                            work,
-                        )
-                    }
-                }
+                uploadScheduler.enqueue(mediaUri.toList())
             }
         }
 
@@ -258,8 +220,6 @@ class MawPhotosAppViewModel
             fileStorageRepository.clearShareCache()
             fileStorageRepository.clearLegacyFiles()
         }
-
-        private suspend fun saveUploadFile(mediaUri: Uri): File? = fileStorageRepository.saveFileToUpload(mediaUri)
 
         // favorites lead, as they do in the grid, so the handful of people looked at most often sit
         // at the top of a list that can run to a few hundred rows
@@ -270,7 +230,7 @@ class MawPhotosAppViewModel
             )
 
         private fun bootstrapAppData() {
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 try {
                     val scales = withTimeoutOrNull(10_000.milliseconds) {
                         configRepository.ensureScales()
@@ -311,6 +271,7 @@ class MawPhotosAppViewModel
                 authenticationStatus.collect { status ->
                     if (status is AuthStatus.Authorized) {
                         bootstrapAppData()
+                        categoryRepository.startBackfillingYears()
                     }
                 }
             }

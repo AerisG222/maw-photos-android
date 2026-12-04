@@ -50,35 +50,7 @@ import us.mikeandwan.photos.ui.components.logo.Logo
 fun SettingsScreen(
     uiState: SettingsUiState,
     permissionPostNotificationAllowed: Boolean,
-    onNotificationDoNotifyChange: (Boolean) -> Unit,
-    onNotificationDoVibrateChange: (Boolean) -> Unit,
-    onCategoryDisplayTypeChange: (CategoryDisplayType) -> Unit,
-    onPhotoSlideshowIntervalChange: (Int) -> Unit,
-    onRandomSlideshowIntervalChange: (Int) -> Unit,
-    onRandomShowWidgetInfoChange: (Boolean) -> Unit,
-    onSearchQueryCountChange: (Int) -> Unit,
-    onSearchDisplayTypeChange: (CategoryDisplayType) -> Unit,
-    onPeopleShowNamesChange: (Boolean) -> Unit,
-    onPeopleShowMediaCountsChange: (Boolean) -> Unit,
-    onPeopleShowClansChange: (Boolean) -> Unit,
-    onPeopleShowCategoryYearChange: (Boolean) -> Unit,
-    onPeopleShowCategoryTitleChange: (Boolean) -> Unit,
-    onPlaceShowCategoryYearChange: (Boolean) -> Unit,
-    onPlaceShowCategoryTitleChange: (Boolean) -> Unit,
-    onMediaShowFaceHighlightsChange: (Boolean) -> Unit,
-    onCategoryFiltersChange: (MediaFilters) -> Unit,
-    onMediaFiltersChange: (MediaFilters) -> Unit,
-    onSearchFiltersChange: (MediaFilters) -> Unit,
-    onPeopleFiltersChange: (MediaFilters) -> Unit,
-    onPeopleFeedFiltersChange: (MediaFilters) -> Unit,
-    onPlaceFeedFiltersChange: (MediaFilters) -> Unit,
-    onPeopleFeedShuffledChange: (Boolean) -> Unit,
-    onPlaceFeedShuffledChange: (Boolean) -> Unit,
-    onToggleDeveloperMode: (String) -> Unit,
-    onClearLogs: () -> Unit,
-    onClearCache: () -> Unit,
-    onLogout: () -> Unit,
-    onReauthorize: () -> Unit,
+    onAction: (SettingsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -117,7 +89,7 @@ fun SettingsScreen(
                 )
 
                 OutlinedButton(
-                    onClick = onReauthorize,
+                    onClick = { onAction(SettingsAction.Reauthorize) },
                     colors = ButtonColors(
                         MaterialTheme.colorScheme.surface,
                         MaterialTheme.colorScheme.primary,
@@ -154,12 +126,12 @@ fun SettingsScreen(
         SwitchPreference(
             labelStringId = R.string.pref_notifications_new_message_title,
             isChecked = uiState.notificationDoNotify && permissionPostNotificationAllowed,
-            onChange = onNotificationDoNotifyChange,
+            onChange = { onAction(SettingsAction.SetNotificationDoNotify(it)) },
         )
         SwitchPreference(
             labelStringId = R.string.pref_notifications_vibrate,
             isChecked = uiState.notificationDoVibrate,
-            onChange = onNotificationDoVibrateChange,
+            onChange = { onAction(SettingsAction.SetNotificationDoVibrate(it)) },
         )
         HorizontalDivider(
             modifier = dividerModifier,
@@ -173,13 +145,13 @@ fun SettingsScreen(
             options = displayTypeList,
             selectedValue = uiState.categoryDisplayType.name,
             onSelect = {
-                onCategoryDisplayTypeChange(enumValueOf(it))
+                onAction(SettingsAction.SetCategoryDisplayType(enumValueOf(it)))
             },
         )
         MediaFiltersPreference(
             favoritesLabelStringId = R.string.pref_filter_favorite_categories,
             filters = uiState.categoryFilters,
-            onChange = onCategoryFiltersChange,
+            onChange = { onAction(SettingsAction.SetCategoryFilters(it)) },
         )
         HorizontalDivider(
             modifier = dividerModifier,
@@ -193,13 +165,13 @@ fun SettingsScreen(
             options = slideshowIntervals,
             selectedValue = uiState.photoSlideshowInterval.toString(),
             onSelect = {
-                onPhotoSlideshowIntervalChange(it.toInt())
+                onAction(SettingsAction.SetPhotoSlideshowInterval(it.toInt()))
             },
         )
         MediaFiltersPreference(
             favoritesLabelStringId = R.string.pref_filter_favorite_media,
             filters = uiState.mediaFilters,
-            onChange = onMediaFiltersChange,
+            onChange = { onAction(SettingsAction.SetMediaFilters(it)) },
         )
         HorizontalDivider(
             modifier = dividerModifier,
@@ -213,13 +185,13 @@ fun SettingsScreen(
             options = slideshowIntervals,
             selectedValue = uiState.randomSlideshowInterval.toString(),
             onSelect = {
-                onRandomSlideshowIntervalChange(it.toInt())
+                onAction(SettingsAction.SetRandomSlideshowInterval(it.toInt()))
             },
         )
         SwitchPreference(
             labelStringId = R.string.pref_show_widget_info,
             isChecked = uiState.randomShowWidgetInfo,
-            onChange = onRandomShowWidgetInfoChange,
+            onChange = { onAction(SettingsAction.SetRandomShowWidgetInfo(it)) },
         )
         HorizontalDivider(
             modifier = dividerModifier,
@@ -233,7 +205,7 @@ fun SettingsScreen(
             options = searchCountList,
             selectedValue = uiState.searchQueryCount.toString(),
             onSelect = {
-                onSearchQueryCountChange(it.toInt())
+                onAction(SettingsAction.SetSearchQueryCount(it.toInt()))
             },
         )
         SegmentedPreference(
@@ -241,13 +213,13 @@ fun SettingsScreen(
             options = displayTypeList,
             selectedValue = uiState.searchDisplayType.name,
             onSelect = {
-                onSearchDisplayTypeChange(enumValueOf(it))
+                onAction(SettingsAction.SetSearchDisplayType(enumValueOf(it)))
             },
         )
         MediaFiltersPreference(
             favoritesLabelStringId = R.string.pref_filter_favorite_categories,
             filters = uiState.searchFilters,
-            onChange = onSearchFiltersChange,
+            onChange = { onAction(SettingsAction.SetSearchFilters(it)) },
         )
         HorizontalDivider(
             modifier = dividerModifier,
@@ -262,50 +234,54 @@ fun SettingsScreen(
             SwitchPreference(
                 labelStringId = R.string.pref_people_show_names,
                 isChecked = uiState.peopleShowNames,
-                onChange = onPeopleShowNamesChange,
+                onChange = { onAction(SettingsAction.SetPeopleShowNames(it)) },
             )
             SwitchPreference(
                 labelStringId = R.string.pref_people_show_media_counts,
                 isChecked = uiState.peopleShowMediaCounts,
-                onChange = onPeopleShowMediaCountsChange,
+                onChange = { onAction(SettingsAction.SetPeopleShowMediaCounts(it)) },
             )
             SwitchPreference(
                 labelStringId = R.string.pref_people_show_clans,
                 isChecked = uiState.peopleShowClans,
-                onChange = onPeopleShowClansChange,
+                onChange = { onAction(SettingsAction.SetPeopleShowClans(it)) },
             )
             SwitchPreference(
                 labelStringId = R.string.pref_people_show_face_highlights,
                 isChecked = uiState.mediaShowFaceHighlights,
-                onChange = onMediaShowFaceHighlightsChange,
+                onChange = { onAction(SettingsAction.SetMediaShowFaceHighlights(it)) },
             )
             // the same pair of switches the feed itself offers, so whoever finds them here and
             // whoever finds them there are setting the one thing
             SwitchPreference(
                 labelStringId = R.string.pref_show_category_year,
                 isChecked = uiState.peopleShowCategoryYear,
-                onChange = onPeopleShowCategoryYearChange,
+                onChange = { onAction(SettingsAction.SetPeopleShowCategoryYear(it)) },
             )
             SwitchPreference(
                 labelStringId = R.string.pref_show_category_title,
                 isChecked = uiState.peopleShowCategoryTitle,
-                onChange = onPeopleShowCategoryTitleChange,
+                onChange = { onAction(SettingsAction.SetPeopleShowCategoryTitle(it)) },
             )
             // the list of people has no types to choose between - a person is not a photo or a video
             SwitchPreference(
                 labelStringId = R.string.pref_filter_favorite_people,
                 isChecked = uiState.peopleFilters.favoritesOnly,
-                onChange = { onPeopleFiltersChange(uiState.peopleFilters.copy(favoritesOnly = it)) },
+                onChange = {
+                    onAction(
+                        SettingsAction.SetPeopleFilters(uiState.peopleFilters.copy(favoritesOnly = it)),
+                    )
+                },
             )
             MediaFiltersPreference(
                 favoritesLabelStringId = R.string.pref_filter_favorite_media,
                 filters = uiState.peopleFeedFilters,
-                onChange = onPeopleFeedFiltersChange,
+                onChange = { onAction(SettingsAction.SetPeopleFeedFilters(it)) },
             )
             SwitchPreference(
                 labelStringId = R.string.pref_feed_shuffle,
                 isChecked = uiState.peopleFeedShuffled,
-                onChange = onPeopleFeedShuffledChange,
+                onChange = { onAction(SettingsAction.SetPeopleFeedShuffled(it)) },
             )
             HorizontalDivider(
                 modifier = dividerModifier,
@@ -320,22 +296,22 @@ fun SettingsScreen(
         SwitchPreference(
             labelStringId = R.string.pref_show_category_year,
             isChecked = uiState.placeShowCategoryYear,
-            onChange = onPlaceShowCategoryYearChange,
+            onChange = { onAction(SettingsAction.SetPlaceShowCategoryYear(it)) },
         )
         SwitchPreference(
             labelStringId = R.string.pref_show_category_title,
             isChecked = uiState.placeShowCategoryTitle,
-            onChange = onPlaceShowCategoryTitleChange,
+            onChange = { onAction(SettingsAction.SetPlaceShowCategoryTitle(it)) },
         )
         MediaFiltersPreference(
             favoritesLabelStringId = R.string.pref_filter_favorite_media,
             filters = uiState.placeFeedFilters,
-            onChange = onPlaceFeedFiltersChange,
+            onChange = { onAction(SettingsAction.SetPlaceFeedFilters(it)) },
         )
         SwitchPreference(
             labelStringId = R.string.pref_feed_shuffle,
             isChecked = uiState.placeFeedShuffled,
-            onChange = onPlaceFeedShuffledChange,
+            onChange = { onAction(SettingsAction.SetPlaceFeedShuffled(it)) },
         )
         HorizontalDivider(
             modifier = dividerModifier,
@@ -352,7 +328,7 @@ fun SettingsScreen(
                     .padding(8.dp),
         ) {
             OutlinedButton(
-                onClick = onClearCache,
+                onClick = { onAction(SettingsAction.ClearCache) },
                 colors = ButtonColors(
                     MaterialTheme.colorScheme.surface,
                     MaterialTheme.colorScheme.primary,
@@ -379,7 +355,7 @@ fun SettingsScreen(
             }
 
             OutlinedButton(
-                onClick = onLogout,
+                onClick = { onAction(SettingsAction.Logout) },
                 colors = ButtonColors(
                     MaterialTheme.colorScheme.surface,
                     MaterialTheme.colorScheme.primary,
@@ -415,7 +391,7 @@ fun SettingsScreen(
         if (uiState.isDeveloperMode) {
             DeveloperLogsScreen(
                 logs = uiState.developerLogs,
-                onClearLogs = onClearLogs,
+                onClearLogs = { onAction(SettingsAction.ClearLogs) },
                 modifier = Modifier.height(400.dp),
             )
             HorizontalDivider(
@@ -465,7 +441,7 @@ fun SettingsScreen(
         DeveloperModeDialog(
             onDismiss = { showDeveloperModeDialog = false },
             onConfirm = {
-                onToggleDeveloperMode(it)
+                onAction(SettingsAction.ToggleDeveloperMode(it))
                 showDeveloperModeDialog = false
             },
         )
@@ -521,34 +497,6 @@ private fun SettingsScreenPreviewContent(uiState: SettingsUiState) {
     SettingsScreen(
         uiState = uiState,
         permissionPostNotificationAllowed = true,
-        onNotificationDoNotifyChange = {},
-        onNotificationDoVibrateChange = {},
-        onCategoryDisplayTypeChange = {},
-        onPhotoSlideshowIntervalChange = {},
-        onRandomSlideshowIntervalChange = {},
-        onRandomShowWidgetInfoChange = {},
-        onSearchQueryCountChange = {},
-        onSearchDisplayTypeChange = {},
-        onPeopleShowNamesChange = {},
-        onPeopleShowMediaCountsChange = {},
-        onPeopleShowClansChange = {},
-        onPeopleShowCategoryYearChange = {},
-        onPeopleShowCategoryTitleChange = {},
-        onPlaceShowCategoryYearChange = {},
-        onPlaceShowCategoryTitleChange = {},
-        onMediaShowFaceHighlightsChange = {},
-        onCategoryFiltersChange = {},
-        onMediaFiltersChange = {},
-        onSearchFiltersChange = {},
-        onPeopleFiltersChange = {},
-        onPeopleFeedFiltersChange = {},
-        onPlaceFeedFiltersChange = {},
-        onPeopleFeedShuffledChange = {},
-        onPlaceFeedShuffledChange = {},
-        onToggleDeveloperMode = {},
-        onClearLogs = {},
-        onClearCache = {},
-        onLogout = {},
-        onReauthorize = {},
+        onAction = {},
     )
 }

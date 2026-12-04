@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.MediaFeed
-import us.mikeandwan.photos.domain.MediaFeedRepository
-import us.mikeandwan.photos.domain.MediaPreferenceRepository
+import us.mikeandwan.photos.data.repository.MediaFeed
+import us.mikeandwan.photos.data.repository.MediaFeedRepository
+import us.mikeandwan.photos.data.repository.MediaPreferenceRepository
 import us.mikeandwan.photos.domain.models.MediaFeedSubject
 import us.mikeandwan.photos.domain.models.MediaPreference
 import us.mikeandwan.photos.domain.services.MediaListAction

@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import us.mikeandwan.photos.domain.RandomMediaRepository
-import us.mikeandwan.photos.domain.RandomPreferenceRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
+import us.mikeandwan.photos.data.repository.RandomPreferenceRepository
 import us.mikeandwan.photos.domain.models.RandomPreference
 import us.mikeandwan.photos.domain.services.MediaListAction
 import us.mikeandwan.photos.domain.services.MediaListService

@@ -17,12 +17,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import us.mikeandwan.photos.api.ApiResult
-import us.mikeandwan.photos.api.PlaceApiClient
-import us.mikeandwan.photos.domain.ApiErrorHandler
-import us.mikeandwan.photos.domain.PlaceRepository
-import us.mikeandwan.photos.api.Place as ApiPlace
-import us.mikeandwan.photos.api.PlaceAncestor as ApiPlaceAncestor
+import us.mikeandwan.photos.data.api.ApiResult
+import us.mikeandwan.photos.data.api.PlaceApiClient
+import us.mikeandwan.photos.data.repository.ApiErrorHandler
+import us.mikeandwan.photos.data.repository.PlaceRepository
+import us.mikeandwan.photos.data.api.Place as ApiPlace
+import us.mikeandwan.photos.data.api.PlaceAncestor as ApiPlaceAncestor
 
 /*
    Driven against a real PlaceRepository over a mocked api client: what is worth pinning here - a

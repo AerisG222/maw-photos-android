@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import us.mikeandwan.photos.authorization.AuthService
-import us.mikeandwan.photos.domain.ConfigRepository
-import us.mikeandwan.photos.domain.ErrorRepository
+import us.mikeandwan.photos.data.repository.ConfigRepository
+import us.mikeandwan.photos.data.repository.ErrorRepository
 import us.mikeandwan.photos.domain.models.UserStatus
 
 data class InactiveUserUiState(

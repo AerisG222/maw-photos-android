@@ -23,19 +23,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import us.mikeandwan.photos.api.ApiResult
-import us.mikeandwan.photos.api.FaceApiClient
-import us.mikeandwan.photos.api.PlaceApiClient
-import us.mikeandwan.photos.api.SearchResults
-import us.mikeandwan.photos.domain.ApiErrorHandler
-import us.mikeandwan.photos.domain.CategoryPreferenceRepository
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.ClanRepository
-import us.mikeandwan.photos.domain.MediaFeedRepository
-import us.mikeandwan.photos.domain.PeoplePreferenceRepository
-import us.mikeandwan.photos.domain.PeopleRepository
-import us.mikeandwan.photos.domain.PlacePreferenceRepository
-import us.mikeandwan.photos.domain.PlaceRepository
+import us.mikeandwan.photos.data.api.ApiResult
+import us.mikeandwan.photos.data.api.FaceApiClient
+import us.mikeandwan.photos.data.api.PlaceApiClient
+import us.mikeandwan.photos.data.api.SearchResults
+import us.mikeandwan.photos.data.repository.ApiErrorHandler
+import us.mikeandwan.photos.data.repository.CategoryPreferenceRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.ClanRepository
+import us.mikeandwan.photos.data.repository.MediaFeedRepository
+import us.mikeandwan.photos.data.repository.PeoplePreferenceRepository
+import us.mikeandwan.photos.data.repository.PeopleRepository
+import us.mikeandwan.photos.data.repository.PlacePreferenceRepository
+import us.mikeandwan.photos.data.repository.PlaceRepository
 import us.mikeandwan.photos.domain.models.CategoryPreference
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.MediaFeedOptions
@@ -48,8 +48,8 @@ import us.mikeandwan.photos.domain.models.PlaceAncestor
 import us.mikeandwan.photos.domain.models.PlaceKind
 import us.mikeandwan.photos.domain.models.PlacePreference
 import us.mikeandwan.photos.domain.services.MediaFavoriteService
-import us.mikeandwan.photos.api.Category as ApiCategory
-import us.mikeandwan.photos.api.Media as ApiMedia
+import us.mikeandwan.photos.data.api.Category as ApiCategory
+import us.mikeandwan.photos.data.api.Media as ApiMedia
 
 /*
    Driven against a real MediaFeedRepository over a mocked api client: the parts worth pinning here -

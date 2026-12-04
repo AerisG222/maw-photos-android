@@ -1,6 +1,6 @@
 -printusage build/proguard-usage.txt
 
--keep class us.mikeandwan.photos.api.** {
+-keep class us.mikeandwan.photos.data.api.** {
     *;
 }
 

@@ -14,8 +14,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import us.mikeandwan.photos.domain.MediaFaceRepository
-import us.mikeandwan.photos.domain.PeopleRepository
+import us.mikeandwan.photos.data.repository.MediaFaceRepository
+import us.mikeandwan.photos.data.repository.PeopleRepository
 import us.mikeandwan.photos.domain.models.DetectedFace
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.Person

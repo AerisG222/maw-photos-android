@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.RandomMediaRepository
+import us.mikeandwan.photos.data.repository.RandomMediaRepository
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.services.MediaFavoriteService
 

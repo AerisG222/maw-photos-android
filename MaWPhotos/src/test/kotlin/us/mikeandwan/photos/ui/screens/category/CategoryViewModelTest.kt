@@ -17,8 +17,8 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import us.mikeandwan.photos.domain.CategoryRepository
-import us.mikeandwan.photos.domain.MediaPreferenceRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
+import us.mikeandwan.photos.data.repository.MediaPreferenceRepository
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.models.MediaFilters
 import us.mikeandwan.photos.domain.models.MediaPreference

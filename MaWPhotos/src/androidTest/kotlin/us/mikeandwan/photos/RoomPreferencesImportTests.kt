@@ -10,10 +10,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import us.mikeandwan.photos.database.MawDatabase
-import us.mikeandwan.photos.database.migrations.ALL_MIGRATIONS
-import us.mikeandwan.photos.datastore.RoomPreferencesImport
-import us.mikeandwan.photos.datastore.UserPreferences
+import us.mikeandwan.photos.data.database.MawDatabase
+import us.mikeandwan.photos.data.database.migrations.ALL_MIGRATIONS
+import us.mikeandwan.photos.data.datastore.RoomPreferencesImport
+import us.mikeandwan.photos.data.datastore.UserPreferences
 import us.mikeandwan.photos.domain.models.CategoryDisplayType
 import us.mikeandwan.photos.domain.models.CategoryPreference
 import us.mikeandwan.photos.domain.models.MediaPreference

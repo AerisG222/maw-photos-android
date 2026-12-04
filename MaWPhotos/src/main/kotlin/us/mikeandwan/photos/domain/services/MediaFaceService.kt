@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.MediaFaceRepository
-import us.mikeandwan.photos.domain.PeopleRepository
+import us.mikeandwan.photos.data.repository.MediaFaceRepository
+import us.mikeandwan.photos.data.repository.PeopleRepository
 import us.mikeandwan.photos.domain.models.DetectedFace
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
 import us.mikeandwan.photos.domain.models.FaceHighlight

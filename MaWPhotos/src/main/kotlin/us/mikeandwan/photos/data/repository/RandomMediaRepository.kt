@@ -1,0 +1,90 @@
+package us.mikeandwan.photos.data.repository
+
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import us.mikeandwan.photos.data.api.MediaApiClient
+import us.mikeandwan.photos.domain.models.ExternalCallStatus
+import us.mikeandwan.photos.domain.models.Media
+
+@Singleton
+class RandomMediaRepository
+    @Inject
+    constructor(
+        private val api: MediaApiClient,
+        private val apiErrorHandler: ApiErrorHandler,
+    ) {
+        companion object {
+            const val ERR_MSG_FETCH = "Unable to fetch random photos at this time.  Please try again later."
+            private const val PAGE_SIZE = 24
+        }
+
+        private val _media = MutableStateFlow(emptyList<Media>())
+        val media = _media.asStateFlow()
+
+        // a grid can ask for the next page more than once before the first ask lands
+        private val _isLoadingNextPage = MutableStateFlow(false)
+        val isLoadingNextPage = _isLoadingNextPage.asStateFlow()
+
+        // a page failed, which holds the listing where it is until somebody asks again.  being near
+        // the end is still true after a failure, so anything asking from how far it has scrolled or
+        // swiped would otherwise go on asking for as long as the server kept failing.
+        private val _loadFailed = MutableStateFlow(false)
+        val loadFailed = _loadFailed.asStateFlow()
+
+        // leaves the listing alone: what the widget shows has nothing to do with the Random screen
+        suspend fun fetch(count: Int): ExternalCallStatus<List<Media>> =
+            apiErrorHandler.toCallStatus(api.getRandomMedia(count), ERR_MSG_FETCH) { media ->
+                media.mapNotNull { it.toDomainMedia() }
+            }
+
+        // how it went is in media and loadFailed, which is where the screen reads it from
+        suspend fun loadNextPage() {
+            if (_isLoadingNextPage.value || _loadFailed.value) {
+                return
+            }
+
+            _isLoadingNextPage.update { true }
+
+            try {
+                when (val status = fetch(PAGE_SIZE)) {
+                    is ExternalCallStatus.Error -> {
+                        _loadFailed.update { true }
+                    }
+
+                    is ExternalCallStatus.Success -> {
+                        // every request draws from the whole library, so it can repeat something
+                        // already here - and a listing keyed by id cannot hold the same id twice
+                        _media.update { current -> (current + status.result).distinctBy { it.id } }
+                    }
+                }
+            } finally {
+                _isLoadingNextPage.update { false }
+            }
+        }
+
+        suspend fun retryNextPage() {
+            _loadFailed.update { false }
+
+            loadNextPage()
+        }
+
+        fun clear() {
+            _media.update { emptyList() }
+            _loadFailed.update { false }
+        }
+
+        fun updateMedia(updated: Media) {
+            _media.update { currentList ->
+                val index = currentList.indexOfFirst { it.id == updated.id }
+
+                if (index < 0) {
+                    currentList
+                } else {
+                    currentList.toMutableList().also { it[index] = updated }
+                }
+            }
+        }
+    }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.CategoryRepository
+import us.mikeandwan.photos.data.repository.CategoryRepository
 import us.mikeandwan.photos.domain.models.Media
 import us.mikeandwan.photos.domain.models.MediaFilters
 import us.mikeandwan.photos.domain.models.filteredBy

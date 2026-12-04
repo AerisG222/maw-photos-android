@@ -15,9 +15,9 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import us.mikeandwan.photos.domain.ClanRepository
-import us.mikeandwan.photos.domain.PeoplePreferenceRepository
-import us.mikeandwan.photos.domain.PeopleRepository
+import us.mikeandwan.photos.data.repository.ClanRepository
+import us.mikeandwan.photos.data.repository.PeoplePreferenceRepository
+import us.mikeandwan.photos.data.repository.PeopleRepository
 import us.mikeandwan.photos.domain.models.Clan
 import us.mikeandwan.photos.domain.models.ClanResult
 import us.mikeandwan.photos.domain.models.ExternalCallStatus
