@@ -26,6 +26,11 @@ android {
             "auth0Scheme" to "@string/auth0_scheme",
         )
         applicationId = "us.mikeandwan.pictures"
+        // maw-media serves avif to every client, and below api 31 it cannot be decoded.  that is
+        // accepted (decided 2026-08-24): images fall back to their placeholder / error painter
+        // instead.  don't raise this or add an avif decoder dependency to fix it - the slice of
+        // devices is small and neither cost is worth it.  shares convert to jpeg on their own
+        // (FileStorageRepository.saveMediaToShare).
         minSdk = 26
         targetSdk = 37
         versionCode = 112

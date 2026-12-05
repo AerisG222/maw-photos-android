@@ -217,6 +217,11 @@ fun MediaPager(
  * bitmap memory is what android's per-app memory limits and play's memory requirements measure.
  * So the full-size bitmap is only made for the photo actually being zoomed, and it is kept out of
  * the memory cache: once the photo is zoomed back out or swiped away, nothing holds on to it.
+ *
+ * Telephoto's subsampled zoom was evaluated as a replacement and rejected (2026-12-03): pager media
+ * are avif, which Telephoto 0.19 cannot subsample, so it falls back to a screen-sized bitmap and
+ * zoom gets blurrier than this.  Worth revisiting only if the server serves jpeg / webp / heif at
+ * pager scales, or Telephoto gains avif region decoding.
  */
 @Composable
 private fun rememberPhotoModel(
