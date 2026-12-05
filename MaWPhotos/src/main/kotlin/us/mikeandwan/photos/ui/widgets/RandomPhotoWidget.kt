@@ -66,6 +66,9 @@ class RandomPhotoWidget : GlanceAppWidget() {
 
             val bitmap by produceState<Bitmap?>(initialValue = null, key1 = imageUrl) {
                 value = if (imageUrl != null) {
+                    // Dispatchers.IO directly rather than the injected @IoDispatcher: a
+                    // GlanceAppWidget cannot be injected, and reaching it through an @EntryPoint
+                    // (as RefreshWidgetAction does) only pays off for tests, which this has none of
                     withContext(Dispatchers.IO) {
                         try {
                             val file = File(imageUrl)

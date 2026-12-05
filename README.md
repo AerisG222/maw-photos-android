@@ -31,15 +31,15 @@ signed certs as valid (so things like the browser trust it).  The other is to ad
 so the application itself will trust this certificate.
 
 1. Getting the CA configured on the emulator
-  - Run start_dev_emulator.sh
+  - Run start_emulator.sh
     - this should start and copy the CA file to the emulator, please review output to confirm that
       copy succeeds.  If not, manually run the adb push as in the script
-    - follow the steps written to the console after running start_dev_emulator.sh to install the
+    - follow the steps written to the console after running start_emulator.sh to install the
       CA cert into the system.  Note that you likely will also need to create a PIN.
   - Configure the CA for the app
     - Open the test CA public certificate and copy the contents
-    - Paste this into res/raw/debug_cas (that is configured via android:networkSecurityConfig in the
-      main application manifest)
+    - Paste this into MaWPhotos/src/development/res/raw/debug_cas (that is configured via
+      android:networkSecurityConfig in the development flavor's manifest)
 
 ## Updated DNS Instructions
 
@@ -53,9 +53,9 @@ as it listens by default to 0.0.0.0 and we need to have localhost/127.0.0.1 list
 emulator.  Additionally, you also need to uncomment the bind-interfaces line.
 
 - start dev dns server (dnsmasq)
-  - `./start_dev_dns.sh`
+  - `./start_dns.sh`
 - start dev emulator
-  - `./start_dev_emulator.sh`
+  - `./start_emulator.sh`
 - make sure you started the dev sites
   - `systemctl --user start pod-dev-www-pod.service`
   - `start_dev_services.sh`
@@ -92,15 +92,15 @@ flow can't be automated. So:
 
 1. Start the emulator (./start_emulator.sh, and ./start_dns.sh if you need the dev host mapping).
 2. Install/run a development debug build and complete the Auth0 login.
-3. Run the gradle task above. MaWPhotos/build.gradle.kts:104-122 re-signs the development flavor's
+3. Run the gradle task above. The `androidComponents` block in MaWPhotos/build.gradle.kts re-signs the development flavor's
    nonMinifiedRelease/benchmarkRelease variants with the debug key precisely so generation installs
    as a same-signature update and your session survives.
 
 If it does end up logged out, the generator doesn't fail — it falls back to a startup-only profile,
 which is your tell that step 2 didn't stick.
 
-Generation is manual by design; automaticGenerationDuringBuild is commented out at
-MaWPhotos/build.gradle.kts:86.
+Generation is manual by design; automaticGenerationDuringBuild is commented out in the release
+build type in MaWPhotos/build.gradle.kts.
 
 Verify it helped
 
@@ -108,13 +108,14 @@ Verify it helped
 
 That runs StartupBenchmarks, comparing CompilationMode.None vs Partial. Ideally on a physical
 device — emulator numbers aren't representative. Emulator errors are suppressed via
-androidx.benchmark.suppressErrors=EMULATOR in baselineprofile/build.gradle.kts:17, so it will run on
+androidx.benchmark.suppressErrors=EMULATOR in baselineprofile/build.gradle.kts, so it will run on
 one, just don't trust the timings.
 
 One caveat worth remembering: the journey walks the browse → people → places flows using testTag
 string literals duplicated in BaselineProfileGenerator.kt (the test module has no compile dependency
-on the app). If you rename a tag constant in the app, nothing breaks at compile time — the profile
-just silently gets thinner.
+on the app), and finds the rail's People / Places entries by their content descriptions, copied
+from strings.xml. If you rename a tag constant or reword one of those strings, nothing breaks at
+compile time — the profile just silently gets thinner.
 
 ## Original DNS Instructions
 The second step is to adjust the DNS configuration so that the emulator can find the dev sites on
@@ -136,7 +137,7 @@ of course!
   - You should already have a known working dev environment before trying this app, but if not,
     make sure to add the entries to the /etc/hosts file for the dev sites pointing to 127.0.0.1
 
-** Be sure to start the emulator using the start_dev_emulator.sh script in the root of this project!
+** Be sure to start the emulator using the start_emulator.sh script in the root of this project!
    That includes an argument to override the default DNS server to point at the router where you
    manually added the DNS entry, which likely needs to override the default DNS on the host.
 
